@@ -98,9 +98,13 @@ function CartContent() {
         </>
       )}
       <div className="mt-6">
-        <Link href="/checkout" className="bg-black text-white px-6 py-2 inline-block">
-          レジに進む
-        </Link>
+        {items.length > 0 ? (
+          <Link href="/checkout" className="bg-black text-white px-6 py-2 inline-block">
+            レジに進む
+          </Link>
+        ) : (
+          <p className="text-sm text-gray-500">商品を追加するとレジに進めます。</p>
+        )}
       </div>
     </div>
   );

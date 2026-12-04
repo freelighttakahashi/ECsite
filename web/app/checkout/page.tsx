@@ -3,8 +3,9 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const schema = z.object({
   customer_name: z.string().min(1, "お名前を入力してください"),
@@ -22,47 +23,67 @@ type CartItem = { id: string; qty: number };
 export default function CheckoutPage() {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
   const { register, handleSubmit, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
   });
 
   const onSubmit = async (values: FormValues) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
-    const cart: CartItem[] = JSON.parse(localStorage.getItem("cart") || "[]");
+    setSubmitError(null);
 
-    // 商品データを取得
-    const res = await fetch("/data/products.json");
-    const products: Product[] = await res.json();
-
-    let totalEx = 0;
-    let totalIn = 0;
-    const lines: string[] = [];
-    cart.forEach((c) => {
-      const p = products.find((x) => String(x.id) === String(c.id));
-      const ex = (p?.price_ex_tax ?? 0) * c.qty;
-      const inc = (p?.price_incl_tax ?? 0) * c.qty;
-      totalEx += ex;
-      totalIn += inc;
-      lines.push(`- ${p?.title ?? c.id} × ${c.qty}  (税込 ${inc.toLocaleString()}円)`);
-    });
-
-    const orderNumber = "FL-" + Date.now();
-    const message = [
-      `注文番号: ${orderNumber}`,
-      `お名前: ${values.customer_name}`,
-      `メール: ${values.email}`,
-      `電話: ${values.phone || "-"}`,
-      `住所: ${values.address}`,
-      `備考: ${values.note || "-"}`,
-      "",
-      "【注文商品】",
-      ...lines,
-      "",
-      `合計（税抜）: ${totalEx.toLocaleString()}円`,
-      `合計（税込）: ${totalIn.toLocaleString()}円`,
-    ].join("\n");
+    let redirectUrl = "";
 
     try {
+      const cart: CartItem[] = JSON.parse(localStorage.getItem("cart") || "[]");
+      if (!Array.isArray(cart) || cart.length === 0) {
+        throw new Error("カートに商品がありません。商品を追加してください。");
+      }
+
+      // 商品データを取得
+      const res = await fetch("/data/products.json");
+      if (!res.ok) {
+        throw new Error("商品データの取得に失敗しました。時間をおいて再度お試しください。");
+      }
+      const products: Product[] = await res.json();
+
+      let totalEx = 0;
+      let totalIn = 0;
+      const lines: string[] = [];
+      for (const c of cart) {
+        const p = products.find((x) => String(x.id) === String(c.id));
+        if (!p) {
+          throw new Error("カート内の商品が見つかりませんでした。カートを確認してください。");
+        }
+        const ex = p.price_ex_tax * c.qty;
+        const inc = p.price_incl_tax * c.qty;
+        totalEx += ex;
+        totalIn += inc;
+        lines.push(`- ${p.title} × ${c.qty}  (税込 ${inc.toLocaleString()}円)`);
+      }
+      if (totalIn <= 0) {
+        throw new Error("注文金額が0円です。カートを確認してください。");
+      }
+
+      const orderNumber = "FL-" + Date.now();
+      const message = [
+        `注文番号: ${orderNumber}`,
+        `お名前: ${values.customer_name}`,
+        `メール: ${values.email}`,
+        `電話: ${values.phone || "-"}`,
+        `住所: ${values.address}`,
+        `備考: ${values.note || "-"}`,
+        "",
+        "【注文商品】",
+        ...lines,
+        "",
+        `合計（税抜）: ${totalEx.toLocaleString()}円`,
+        `合計（税込）: ${totalIn.toLocaleString()}円`,
+      ].join("\n");
+
       const r = await fetch("https://formsubmit.co/ajax/britzjp@gmail.com", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -84,43 +105,52 @@ export default function CheckoutPage() {
       if (data.success !== "true" && data.success !== true) {
         throw new Error(data.message || "送信に失敗しました");
       }
+
+      redirectUrl = `/order/complete?order=${orderNumber}&total=${totalIn}`;
+      localStorage.removeItem("cart");
     } catch (e) {
-      setSubmitting(false);
-      alert("注文送信に失敗しました: " + (e as Error).message);
+      setSubmitError(`注文送信に失敗しました: ${e instanceof Error ? e.message : "不明なエラー"}`);
       return;
+    } finally {
+      setSubmitting(false);
+      submittingRef.current = false;
     }
 
-    localStorage.removeItem("cart");
-    setSubmitting(false);
-    router.push(`/order/complete?order=${orderNumber}&total=${totalIn}`);
+    if (redirectUrl) router.push(redirectUrl);
   };
 
   return (
     <div className="max-w-lg">
       <h1 className="text-2xl font-bold mb-6">ご注文情報</h1>
+      {submitError && (
+        <div role="alert" className="mb-4 border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+          <p>{submitError}</p>
+          <p className="mt-1 text-xs">問題が続く場合は <Link href="/legal" className="underline">特定商取引法に基づく表記</Link> の連絡先をご確認ください。</p>
+        </div>
+      )}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div>
-          <label className="block text-sm">お名前 *</label>
-          <input {...register("customer_name")} className="border w-full px-3 py-2" />
+          <label htmlFor="customer_name" className="block text-sm">お名前 *</label>
+          <input id="customer_name" autoComplete="name" {...register("customer_name")} className="border w-full px-3 py-2" />
           {errors.customer_name && <p className="text-red-500 text-xs">{errors.customer_name.message}</p>}
         </div>
         <div>
-          <label className="block text-sm">メールアドレス *</label>
-          <input {...register("email")} className="border w-full px-3 py-2" />
+          <label htmlFor="email" className="block text-sm">メールアドレス *</label>
+          <input id="email" type="email" autoComplete="email" {...register("email")} className="border w-full px-3 py-2" />
           {errors.email && <p className="text-red-500 text-xs">{errors.email.message}</p>}
         </div>
         <div>
-          <label className="block text-sm">電話番号</label>
-          <input {...register("phone")} className="border w-full px-3 py-2" />
+          <label htmlFor="phone" className="block text-sm">電話番号</label>
+          <input id="phone" type="tel" autoComplete="tel" {...register("phone")} className="border w-full px-3 py-2" />
         </div>
         <div>
-          <label className="block text-sm">ご住所 *</label>
-          <textarea {...register("address")} className="border w-full px-3 py-2" rows={3} />
+          <label htmlFor="address" className="block text-sm">ご住所 *</label>
+          <textarea id="address" autoComplete="street-address" {...register("address")} className="border w-full px-3 py-2" rows={3} />
           {errors.address && <p className="text-red-500 text-xs">{errors.address.message}</p>}
         </div>
         <div>
-          <label className="block text-sm">備考</label>
-          <textarea {...register("note")} className="border w-full px-3 py-2" rows={2} />
+          <label htmlFor="note" className="block text-sm">備考</label>
+          <textarea id="note" {...register("note")} className="border w-full px-3 py-2" rows={2} />
         </div>
         <button
           type="submit"

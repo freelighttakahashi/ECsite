@@ -24,8 +24,10 @@ function CompleteContent() {
       </div>
 
       <p className="mt-6 text-sm text-gray-600">
-        ご注文確認のメールが届かない場合は、迷惑メールフォルダをご確認ください。
-        それでも届かない場合はお問い合わせください。
+        注文受付の自動確認メールは送信されません。担当者より振込先・送料をメールでご案内します。
+      </p>
+      <p className="mt-2 text-sm text-gray-600">
+        数日経っても連絡がない場合は、<a href="/legal" className="underline">特定商取引法に基づく表記</a>の連絡先までお問い合わせください。
       </p>
       <a href="/" className="inline-block mt-6 underline">トップページへ戻る</a>
     </div>

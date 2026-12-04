@@ -21,6 +21,7 @@ const FORMSUBMIT_BLACKLIST = "casino,viagra,cryptocurrency,loan,出会い系,ア
 const FORMSUBMIT_ENDPOINT =
   process.env.NEXT_PUBLIC_FORMSUBMIT_ENDPOINT ??
   "https://formsubmit.co/ajax/britzjp@gmail.com";
+const FORMSUBMIT_CC = process.env.NEXT_PUBLIC_FORMSUBMIT_CC;
 
 type Product = { id: number; title: string; price_ex_tax: number; price_incl_tax: number };
 type CartItem = { id: string; qty: number };
@@ -64,6 +65,15 @@ export default function CheckoutPage() {
       let totalEx = 0;
       let totalIn = 0;
       const lines: string[] = [];
+      const orderItems: Array<{
+        id: number;
+        title: string;
+        qty: number;
+        price_ex_tax: number;
+        price_incl_tax: number;
+        subtotal_ex_tax: number;
+        subtotal_incl_tax: number;
+      }> = [];
       for (const c of cart) {
         const p = products.find((x) => String(x.id) === String(c.id));
         if (!p) {
@@ -73,7 +83,20 @@ export default function CheckoutPage() {
         const inc = p.price_incl_tax * c.qty;
         totalEx += ex;
         totalIn += inc;
-        lines.push(`- ${p.title} × ${c.qty}  (税込 ${inc.toLocaleString()}円)`);
+        orderItems.push({
+          id: p.id,
+          title: p.title,
+          qty: c.qty,
+          price_ex_tax: p.price_ex_tax,
+          price_incl_tax: p.price_incl_tax,
+          subtotal_ex_tax: ex,
+          subtotal_incl_tax: inc,
+        });
+        lines.push(
+          `- [商品ID: ${p.id}] ${p.title}\n` +
+            `  単価: ${p.price_ex_tax.toLocaleString()}円（税抜）/ ${p.price_incl_tax.toLocaleString()}円（税込） × ${c.qty}\n` +
+            `  小計: ${ex.toLocaleString()}円（税抜）/ ${inc.toLocaleString()}円（税込）`,
+        );
       }
       if (totalIn <= 0) {
         throw new Error("注文金額が0円です。カートを確認してください。");
@@ -103,12 +126,17 @@ export default function CheckoutPage() {
           _template: "table",
           _blacklist: FORMSUBMIT_BLACKLIST,
           _honey: honeypot,
+          ...(FORMSUBMIT_CC ? { _cc: FORMSUBMIT_CC } : {}),
           _next: `${window.location.origin}/order/complete?order=${orderNumber}&total=${totalIn}`,
           name: values.customer_name,
           email: values.email,
           phone: values.phone || "-",
           address: values.address,
           note: values.note || "-",
+          order_number: orderNumber,
+          order_items: JSON.stringify(orderItems),
+          order_total_ex_tax: totalEx,
+          order_total_incl_tax: totalIn,
           message,
         }),
       });

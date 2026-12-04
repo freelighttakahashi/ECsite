@@ -15,3 +15,11 @@ data/images/
 .DS_Store 
 Thumbs.db 
 *.log 
+
+# Order backups (PII)
+data/orders/
+
+# Generated files
+__pycache__/
+*.pyc
+*.tsbuildinfo

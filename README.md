@@ -16,7 +16,7 @@
 | 会員機能 | なし（ゲスト注文のみ） |
 | 在庫管理 | なし |
 | データベース | なし（静的構成） |
-| メール送信 | FormSubmit（AJAX） |
+| メール送信 | FormSubmit（AJAX）。現在はテスト用アドレス |
 | 公開状況 | 未デプロイ |
 
 ---
@@ -29,12 +29,12 @@
 | 商品画像のR2移行 | ほぼ完了 | 289/290枚。`W01.jpg` は404、画像なし商品2件 |
 | トップ / 商品詳細 / カテゴリ | 完了 | 89商品 + 8カテゴリを静的生成 |
 | カート | 完了 | 追加・数量変更・削除・合計表示。空カート時のレジ無効化と checkout 側ガードを追加 |
-| 注文フォーム | 実装済み | FormSubmit。Blocker 1 の対応が必要（Blocker 2 は honeypot / blacklist 対応済み、Invisible emails は未取得） |
-| 注文完了ページ | 実装済み | 振込先・送料は手動メール案内 |
+| 注文フォーム | 方式Aで実装 | FormSubmit（現在はテスト用アドレス）。注文バックアップ・明細項目・完了画面文言は対応済み。本番アドレス切替時に自動返信の要否を確認 |
+| 注文完了ページ | 実装済み | 自動確認メールを送らないことを明記。振込先・送料は手動メール案内 |
 | 法務ページ | プレースホルダー | 特商法の住所・電話等が未記入。公開不可 |
 | 静的ビルド | 成功 | `npm run build` で `web/out` を生成 |
 | Cloudflare Pages | 未実施 | デプロイ・カスタムドメイン未設定 |
-| FormSubmit 最終テスト | 要確認 | 文書内で完了/未完了の記載が矛盾していた |
+| FormSubmit 最終テスト | 本番切替時に実施 | 現在はテスト用アドレス。初回確認・テスト注文は本番アドレスで行う |
 | ColorMe との並行運用 | 未開始 | 公開後に数か月並行運用する予定 |
 
 ---
@@ -45,13 +45,32 @@
 
 ### Blocker 1: 注文データがメール1通に依存している
 
-- [ ] 注文通知が FormSubmit のメール1通のみで、顧客への自動確認メール・注文データの保存がない
-- [ ] `web/app/checkout/page.tsx` はショップ宛のみ送信。`email` フィールドが Reply-To になるため、手動返信は可能
-- [ ] FormSubmit の `_autoresponse` は「AJAX送信 + reCAPTCHA無効」では使えない
-- [ ] `_cc` で別アドレスにも送る、FormSubmit のアーカイブを定期退避する、または Cloudflare Worker + D1 で注文を保存・自動返信する
-- [ ] 注文メールに商品ID・単価・数量・小計を含める
-- [ ] 完了画面の「注文確認メール」文言を実態に合わせる
-- [ ] FormSubmit の初回確認・テスト注文の状態を事実確認して統一する
+方式A（FormSubmit 強化）で対応中。現在の送信先は**テスト用アドレス**です。
+
+- [x] 注文通知メールに加えて FormSubmit API から取得するバックアップスクリプトを追加（`scripts/backup-formsubmit-orders.py`）
+- [x] `_cc` による控え送信に対応（`NEXT_PUBLIC_FORMSUBMIT_CC` 設定時のみ）
+- [x] 注文メールに商品ID・単価・数量・小計を含める
+- [x] 完了画面の「注文確認メール」文言を実態に合わせ、「自動確認メールは送信されない」と明記
+- [ ] 日次バックアップを cron 等で実行し、`data/orders/` と任意の R2 に退避する
+- [ ] 顧客への自動確認メールは未実装（方式Aのため）
+- [ ] 本番用メールアドレスへ差し替え、FormSubmit の初回確認・テスト注文を実施する
+- [ ] FormSubmit API キーを取得し、バックアップスクリプトを実行する
+
+補足:
+- FormSubmit の `_autoresponse` は AJAX 送信では使えないため、自動返信を実装する場合は Resend / Brevo 等の別サービスが必要。
+- FormSubmit のアーカイブは30日保持・API 5回/日まで。バックアップは1日1回を目安にする。
+
+### 本番メールアドレス切替時のTODO（必ずユーザーに確認）
+
+現在の送信先はテスト用です。本番用アドレスへ差し替える際は、以下を実施してください。
+
+- [ ] 本番用の送信先メールアドレスを確認し、`NEXT_PUBLIC_FORMSUBMIT_ENDPOINT`（またはコード内の既定値）を差し替える
+- [ ] 控え送信先を使う場合は `NEXT_PUBLIC_FORMSUBMIT_CC` を設定する
+- [ ] FormSubmit の初回確認メールを開き、テスト注文を送信する
+- [ ] **顧客への自動確認メールを実装するか、必ずユーザーに確認する**
+  - 実装する場合: Resend / Brevo 等のメール送信サービスとドメイン認証が必要
+  - 実装しない場合: 完了画面と運用を「手動連絡のみ」で統一する
+- [ ] FormSubmit API キーを取得し、日次バックアップを実行する
 
 ### Blocker 2: スパム対策が実質ゼロ
 
@@ -112,17 +131,16 @@
 
 **公開前は「公開前 Blocker」の6項目を最優先で解消する。**
 
-1. 注文フローの信頼性確保（Blocker 1）
-2. スパム対策（Blocker 2）
-3. R2 の本番配信への切り替え（Blocker 3）
-4. 法務ページの実文・送料表示・お問い合わせの整備（Blocker 4）
-5. 商品コンテンツの修復（Blocker 5）
-6. カート・注文フォームのバグ修正（Blocker 6）
-7. FormSubmit の最終テスト注文（受信・返信・完了画面・エラー表示）
-8. Cloudflare Pages へのデプロイ（接続・ビルド設定・カスタムドメイン）
-9. スマホ実機での表示・操作確認
-10. ColorMe データの退避（顧客データ・注文履歴・NEWS）と並行運用
-11. ColorMe の閉店処理
+1. FormSubmit API キーを取得し、日次バックアップを設定（Blocker 1）
+2. 本番メールアドレスへ差し替え、自動返信の要否をユーザーに確認して最終テスト（Blocker 1）
+3. スパム対策の残り（Blocker 2）
+4. R2 の本番配信への切り替え（Blocker 3）
+5. 法務ページの実文・送料表示・お問い合わせの整備（Blocker 4）
+6. 商品コンテンツの修復（Blocker 5）
+7. Cloudflare Pages へのデプロイ（接続・ビルド設定・カスタムドメイン）
+8. スマホ実機での表示・操作確認
+9. ColorMe データの退避（顧客データ・注文履歴・NEWS）と並行運用
+10. ColorMe の閉店処理
 
 ---
 
@@ -131,14 +149,18 @@
 ```text
 Next.js (Cloudflare Pages / 静的エクスポート)
 ├── 商品データ: data/products.json（静的）
-├── 注文送信: FormSubmit API へ直接 POST（/api/order 不要）
-│   └── ショップへ: 注文通知メール
+├── 注文送信: FormSubmit API へ直接 POST
+│   ├── ショップへ: 注文通知メール
+│   └── 控え: _cc（NEXT_PUBLIC_FORMSUBMIT_CC 設定時のみ）
+├── 注文バックアップ: FormSubmit API → scripts/backup-formsubmit-orders.py
+│   └── data/orders/（個人情報・gitignore） / R2（任意）
 └── 注文完了ページ: 「注文受付・担当者より連絡」を表示
-    → 振込先・送料・振込期限は手動でメール返信
+    → 自動確認メールは送信せず、振込先・送料・振込期限は手動でメール返信
 ```
 
-- **顧客への自動確認メール**: 現状なし（Blocker 1）
-- **注文データの保存**: 現状なし。FormSubmit のアーカイブは30日・API 5回/日
+- **顧客への自動確認メール**: 現状なし（方式A）。本番アドレス切替時に実装可否を再検討
+- **注文データの保存**: FormSubmit API から日次バックアップ（cron 等で実行）。FormSubmit のアーカイブは30日・API 5回/日
+- **送信先メールアドレス**: 現在はテスト用。本番アドレスへの差し替えが必要
 - **手動返信フロー**: 受注 → 振込案内 → 入金確認 → 発送
 - **送料**: 一律ではなく個別に案内（特商法の表示方法は要確認）
 - **振込期限**: 返信時に設定（目安は7日後）
@@ -173,6 +195,7 @@ npm run dev
 
 - Node.js: 22 推奨（Cloudflare Pages の `NODE_VERSION` に合わせる）
 - `.env.local` は任意。Invisible emails の取得後は `NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` を設定（未設定時はコード内の既定エンドポイント）
+- 本番メールアドレス切替時は `NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` を本番用に変更する。控え送信先を使う場合は `NEXT_PUBLIC_FORMSUBMIT_CC` を設定する
 - 本番ビルド:
 
 ```bash
@@ -183,6 +206,23 @@ npx serve out
 ```
 
 > `npm start` は `output: "export"` では動作しません。静的サーバーで `out` を配信してください。
+
+### 注文バックアップ（FormSubmit API）
+
+FormSubmit の API キーを取得し、日次でバックアップを取得します。
+
+```bash
+cd /Users/satoshi/Desktop/ECsite
+export FORMSUBMIT_API_KEY="..."
+python3 scripts/backup-formsubmit-orders.py
+```
+
+- API キーは `https://formsubmit.co/api/get-apikey/<ショップのメールアドレス>` で取得する
+- 保存先: `data/orders/formsubmit-submissions.json` / `.csv`（個人情報を含むため gitignore 済み）
+- R2 にも退避する場合は `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` を設定する（`boto3` が必要。`R2_PREFIX` は任意）
+- FormSubmit API は 5回/日まで。cron 等で1日1回実行する
+- API キーは crontab に直書きせず、権限を絞った環境ファイル等で管理する
+- 本番メールアドレス切替後、自動返信の要否をユーザーに確認する（下記 Blocker 1 参照）
 
 ---
 
@@ -197,6 +237,7 @@ npx serve out
 | Node version | `22`（`NODE_VERSION`） |
 
 - カスタムドメインを設定する
+- 環境変数 `NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` を本番用に設定する。控え送信先を使う場合は `NEXT_PUBLIC_FORMSUBMIT_CC` も設定する
 - R2 はカスタムドメインまたは Worker 経由で配信する（`r2.dev` は本番非対応）
 - `public/_headers` でセキュリティヘッダーを設定する（未作成）
 - 商品画像の URL を変更した場合は、3つの `products.json` と `next.config.ts` を更新する
@@ -224,13 +265,13 @@ npx serve out
 ## 運用ルール
 
 - **注文対応**: FormSubmit の通知メールを確認 → 振込先・送料・期限を手動返信
-- **注文バックアップ**: `_cc` で別アドレスに送る、FormSubmit のアーカイブを定期退避する
+- **注文バックアップ**: `scripts/backup-formsubmit-orders.py` を日次実行し、`data/orders/` と任意の R2 に退避する。`_cc` も併用可（API 5回/日）
 - **送料**: 個別見積もり。特商法の表示義務を満たす方法を公開前に確定する
 - **法務**: 特商法・プライバシーポリシー・利用規約の実文を公開前に確定する
 - **画像**: ColorMe 閉店前に `W01.jpg` と旧ショップリンクを解消する
 - **並行運用**: 新サイト完成後も数か月 ColorMe と併用し、問題がないことを確認してから閉店する
 - **個人情報**: 公開リポジトリにメールアドレスを載せない。FormSubmit の Invisible emails や専用アドレスを検討する
-- **Git**: `.env.local`、`node_modules/`、`.next/`、`web/out/`、`data/images/` はコミットしない
+- **Git**: `.env.local`、`node_modules/`、`.next/`、`web/out/`、`data/images/`、`data/orders/` はコミットしない
 
 ---
 
@@ -245,10 +286,12 @@ ECsite/
 │   └── supabase-schema.sql # 参考・不採用
 ├── data/
 │   ├── raw/               # products.json / csv / categories.json / r2-url-mapping.json
-│   └── images/            # 現在は未使用（画像はR2で配信）
+│   ├── images/            # 現在は未使用（画像はR2で配信）
+│   └── orders/            # FormSubmitバックアップ（個人情報・gitignore）
 ├── scripts/
 │   ├── scrape-freelight.ps1
 │   ├── migrate-images-to-r2.py
+│   ├── backup-formsubmit-orders.py
 │   └── import-to-supabase.ps1 # 参考・不採用
 └── web/                   # Next.js プロジェクト（Cloudflare Pages デプロイ対象）
     ├── app/

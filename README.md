@@ -29,7 +29,7 @@
 | 商品画像のR2移行 | ほぼ完了 | 289/290枚。`W01.jpg` は404、画像なし商品2件 |
 | トップ / 商品詳細 / カテゴリ | 完了 | 89商品 + 8カテゴリを静的生成 |
 | カート | 完了 | 追加・数量変更・削除・合計表示。空カート時のレジ無効化と checkout 側ガードを追加 |
-| 注文フォーム | 実装済み | FormSubmit。Blocker 1 / 2 の対応が必要（6 のコード修正は実施済み、連絡先の実体は 4 待ち） |
+| 注文フォーム | 実装済み | FormSubmit。Blocker 1 の対応が必要（Blocker 2 は honeypot / blacklist 対応済み、Invisible emails は未取得） |
 | 注文完了ページ | 実装済み | 振込先・送料は手動メール案内 |
 | 法務ページ | プレースホルダー | 特商法の住所・電話等が未記入。公開不可 |
 | 静的ビルド | 成功 | `npm run build` で `web/out` を生成 |
@@ -55,10 +55,10 @@
 
 ### Blocker 2: スパム対策が実質ゼロ
 
-- [ ] `_captcha: "false"` をやめる、または Cloudflare Turnstile 等を導入する
-- [ ] `_honey` を実際の hidden 入力フィールドとして設置する（現在は空文字を送っているだけ）
-- [ ] FormSubmit の Invisible emails（ランダム文字列エンドポイント）でメールアドレスを隠す
-- [ ] 必要に応じて `_blacklist` を設定する
+- [x] `_captcha: "false"` をやめ、FormSubmit 側のスパム判定に任せる
+- [x] `_honey` を実際の hidden 入力フィールドとして設置する
+- [ ] FormSubmit の Invisible emails（ランダム文字列エンドポイント）でメールアドレスを隠す（取得後に `NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` を設定）
+- [x] `_blacklist` を設定する
 - [ ] メールアドレスがクライアントJS・公開GitHubリポジトリに出ていることを踏まえ、専用アドレス／エイリアスを検討する
 
 ### Blocker 3: 画像が `r2.dev` のまま
@@ -172,7 +172,7 @@ npm run dev
 ```
 
 - Node.js: 22 推奨（Cloudflare Pages の `NODE_VERSION` に合わせる）
-- `.env.local` は不要（FormSubmit の送信先はコード内に記載）
+- `.env.local` は任意。Invisible emails の取得後は `NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` を設定（未設定時はコード内の既定エンドポイント）
 - 本番ビルド:
 
 ```bash

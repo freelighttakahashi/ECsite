@@ -17,6 +17,11 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+const FORMSUBMIT_BLACKLIST = "casino,viagra,cryptocurrency,loan,出会い系,アダルト";
+const FORMSUBMIT_ENDPOINT =
+  process.env.NEXT_PUBLIC_FORMSUBMIT_ENDPOINT ??
+  "https://formsubmit.co/ajax/britzjp@gmail.com";
+
 type Product = { id: number; title: string; price_ex_tax: number; price_incl_tax: number };
 type CartItem = { id: string; qty: number };
 
@@ -25,6 +30,7 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submittingRef = useRef(false);
+  const honeypotRef = useRef<HTMLInputElement>(null);
   const { register, handleSubmit, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
   });
@@ -38,6 +44,11 @@ export default function CheckoutPage() {
     let redirectUrl = "";
 
     try {
+      const honeypot = honeypotRef.current?.value ?? "";
+      if (honeypot) {
+        throw new Error("送信できませんでした。時間をおいて再度お試しください。");
+      }
+
       const cart: CartItem[] = JSON.parse(localStorage.getItem("cart") || "[]");
       if (!Array.isArray(cart) || cart.length === 0) {
         throw new Error("カートに商品がありません。商品を追加してください。");
@@ -84,14 +95,14 @@ export default function CheckoutPage() {
         `合計（税込）: ${totalIn.toLocaleString()}円`,
       ].join("\n");
 
-      const r = await fetch("https://formsubmit.co/ajax/britzjp@gmail.com", {
+      const r = await fetch(FORMSUBMIT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
           _subject: `【FREELIGHT】新規注文 ${orderNumber}`,
           _template: "table",
-          _captcha: "false",
-          _honey: "",
+          _blacklist: FORMSUBMIT_BLACKLIST,
+          _honey: honeypot,
           _next: `${window.location.origin}/order/complete?order=${orderNumber}&total=${totalIn}`,
           name: values.customer_name,
           email: values.email,
@@ -129,6 +140,16 @@ export default function CheckoutPage() {
         </div>
       )}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <input
+          ref={honeypotRef}
+          type="text"
+          name="_honey"
+          defaultValue=""
+          className="hidden"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+        />
         <div>
           <label htmlFor="customer_name" className="block text-sm">お名前 *</label>
           <input id="customer_name" autoComplete="name" {...register("customer_name")} className="border w-full px-3 py-2" />

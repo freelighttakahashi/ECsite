@@ -28,8 +28,8 @@
 | 商品データの静的化 | 完了 | `web/data/products.json` / `web/public/data/products.json` |
 | 商品画像のR2移行 | ほぼ完了 | 289/290枚。`W01.jpg` は404、画像なし商品2件 |
 | トップ / 商品詳細 / カテゴリ | 完了 | 89商品 + 8カテゴリを静的生成 |
-| カート | 完了 | 追加・数量変更・削除・合計表示。空カートのガードなし |
-| 注文フォーム | 実装済み | FormSubmit。Blocker 1 / 2 / 6 の対応が必要 |
+| カート | 完了 | 追加・数量変更・削除・合計表示。空カート時のレジ無効化と checkout 側ガードを追加 |
+| 注文フォーム | 実装済み | FormSubmit。Blocker 1 / 2 の対応が必要（6 のコード修正は実施済み、連絡先の実体は 4 待ち） |
 | 注文完了ページ | 実装済み | 振込先・送料は手動メール案内 |
 | 法務ページ | プレースホルダー | 特商法の住所・電話等が未記入。公開不可 |
 | 静的ビルド | 成功 | `npm run build` で `web/out` を生成 |
@@ -91,12 +91,12 @@
 
 ### Blocker 6: カート・注文フォームのバグ
 
-- [ ] 空カートでも「レジに進む」から0円注文を送信できる。空カート時はボタンを非表示/無効化し、checkout 側でもガードする
-- [ ] `checkout/page.tsx` の `fetch("/data/products.json")` が `try` の外にある。失敗時に「送信中...」で固まるため、`try/finally` に移動する
-- [ ] 二重送信ガードを追加する
-- [ ] `email` を `type="email"`、`phone` を `type="tel"` にし、`autoComplete` を設定する
-- [ ] ラベルと入力の関連付け（`htmlFor` / `id`）を追加する（Lighthouse Accessibility 93）
-- [ ] `alert` だけでなく、画面内エラー表示と問い合わせ先を用意する
+- [x] 空カートでも「レジに進む」から0円注文を送信できる。空カート時はボタンを非表示/無効化し、checkout 側でもガードする
+- [x] `checkout/page.tsx` の `fetch("/data/products.json")` が `try` の外にある。失敗時に「送信中...」で固まるため、`try/finally` に移動する
+- [x] 二重送信ガードを追加する
+- [x] `email` を `type="email"`、`phone` を `type="tel"` にし、`autoComplete` を設定する
+- [x] ラベルと入力の関連付け（`htmlFor` / `id`）を追加する（Lighthouse Accessibility 93）
+- [ ] `alert` だけでなく、画面内エラー表示と問い合わせ先を用意する（画面内エラー表示は実装済み。連絡先の実体は Blocker 4 で整備）
 
 ### 完了条件
 

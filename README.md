@@ -229,6 +229,23 @@ python3 scripts/backup-formsubmit-orders.py
 
 ## デプロイ（Cloudflare Pages）
 
+### 最短でUI確認用プレビューを出す（Direct Upload・推奨）
+
+UIを先に確認したい場合は、Git連携より先に **Direct Upload** で公開できます（Cloudflareアカウントが必要）。
+
+1. `cd web && npm run build` で `web/out` を最新にする
+2. https://dash.cloudflare.com → **Workers & Pages** → **Create** → **Pages** → **Upload assets**
+3. プロジェクト名を決める（例: `freelight-preview`。URLは `https://<name>.pages.dev`）
+4. `web/out` フォルダの中身をアップロード
+5. 発行された `*.pages.dev` のURLでUIを確認する
+
+注意:
+- 更新のたびに再アップロードが必要（Git連携ではない）
+- 法務ページのプレースホルダー・テスト用メールは公開状態になるため、URLは広く共有しない
+- 確認後、本番用にGit連携へ切り替える
+
+### Git連携で本番デプロイ
+
 | 設定 | 値 |
 |---|---|
 | リポジトリ | `github.com/freelighttakahashi/ECsite` |

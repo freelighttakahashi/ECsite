@@ -33,7 +33,7 @@
 | 注文完了ページ | 実装済み | 自動確認メールを送らないことを明記。振込先・送料は手動メール案内 |
 | 法務ページ | プレースホルダー | 特商法の住所・電話等が未記入。公開不可 |
 | 静的ビルド | 成功 | `npm run build` で `web/out` を生成 |
-| Cloudflare Pages | 未実施 | デプロイ・カスタムドメイン未設定 |
+| Cloudflare Pages | プレビュー公開済み | https://freelight-preview.pages.dev （UI確認用）。本番ドメイン未設定 |
 | FormSubmit 最終テスト | 本番切替時に実施 | 現在はテスト用アドレス。初回確認・テスト注文は本番アドレスで行う |
 | ColorMe との並行運用 | 未開始 | 公開後に数か月並行運用する予定 |
 
@@ -238,6 +238,16 @@ UIを先に確認したい場合は、Git連携より先に **Direct Upload** �
 3. プロジェクト名を決める（例: `freelight-preview`。URLは `https://<name>.pages.dev`）
 4. `web/out` フォルダの中身をアップロード
 5. 発行された `*.pages.dev` のURLでUIを確認する
+
+現在のプレビュー: **https://freelight-preview.pages.dev**（Wrangler CLI でデプロイ済み）
+
+再デプロイ:
+
+```bash
+cd web
+npm run build
+npx wrangler pages deploy out --project-name freelight-preview --branch main
+```
 
 注意:
 - 更新のたびに再アップロードが必要（Git連携ではない）

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function PrivacyPage() {
   return (
     <div className="max-w-3xl">
@@ -43,7 +45,50 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-bold mb-2">5. Cookie について</h2>
+          <h2 className="text-lg font-bold mb-2">5. 外部サービスの利用（委託先）</h2>
+          <p>
+            当店は、サービス提供のため以下の外部サービスを利用しており、
+            必要な範囲で個人情報を取り扱わせています。
+          </p>
+          <ul className="list-disc list-inside mt-2 space-y-1">
+            <li>FormSubmit（お問い合わせ・注文通知メールの送信）</li>
+            <li>Cloudflare, Inc.（Webサイトの配信・ホスティング）</li>
+            <li>Cloudflare R2（商品画像の配信）</li>
+          </ul>
+          <p className="mt-2">
+            各サービスにおける個人情報の取扱いは、各事業者のプライバシーポリシーに従います。
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-bold mb-2">6. 国外への個人情報の移転</h2>
+          <p>
+            上記の外部サービスは国外に拠点を置く場合があり、
+            個人情報が国外で保管・処理されることがあります。
+            当店は、委託先の選定および契約により、
+            適切な安全管理措置が講じられるよう努めます。
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-bold mb-2">7. 保存期間</h2>
+          <p>
+            個人情報は、利用目的の達成に必要な期間および法令で定められた期間保管し、
+            その後は適切に削除いたします。
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-bold mb-2">8. お問い合わせ窓口</h2>
+          <p>
+            個人情報の取扱いに関するお問い合わせは、
+            <Link href="/contact" className="underline">お問い合わせページ</Link>
+            よりご連絡ください。
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-bold mb-2">9. Cookie について</h2>
           <p>
             当サイトでは、カート機能のためにブラウザの localStorage を使用しています。
             個人を特定する Cookie は使用しておりません。
@@ -51,7 +96,7 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-bold mb-2">6. プライバシーポリシーの変更</h2>
+          <h2 className="text-lg font-bold mb-2">10. プライバシーポリシーの変更</h2>
           <p>
             本ポリシーの内容は、必要に応じて変更することがあります。
             変更後のポリシーは、当サイトに掲載した時点から効力を生じるものとします。

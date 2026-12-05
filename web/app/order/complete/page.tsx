@@ -27,7 +27,7 @@ function CompleteContent() {
         注文受付の自動確認メールは送信されません。担当者より振込先・送料をメールでご案内します。
       </p>
       <p className="mt-2 text-sm text-gray-600">
-        数日経っても連絡がない場合は、<a href="/legal" className="underline">特定商取引法に基づく表記</a>の連絡先までお問い合わせください。
+        数日経っても連絡がない場合は、<a href="/contact" className="underline">お問い合わせページ</a>よりご連絡ください。
       </p>
       <a href="/" className="inline-block mt-6 underline">トップページへ戻る</a>
     </div>

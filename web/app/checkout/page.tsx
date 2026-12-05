@@ -6,6 +6,11 @@ import { z } from "zod";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  FORMSUBMIT_BLACKLIST,
+  FORMSUBMIT_ENDPOINT,
+  FORMSUBMIT_CC,
+} from "@/lib/formsubmit";
 
 const schema = z.object({
   customer_name: z.string().min(1, "お名前を入力してください"),
@@ -16,12 +21,6 @@ const schema = z.object({
 });
 
 type FormValues = z.infer<typeof schema>;
-
-const FORMSUBMIT_BLACKLIST = "casino,viagra,cryptocurrency,loan,出会い系,アダルト";
-const FORMSUBMIT_ENDPOINT =
-  process.env.NEXT_PUBLIC_FORMSUBMIT_ENDPOINT ??
-  "https://formsubmit.co/ajax/britzjp@gmail.com";
-const FORMSUBMIT_CC = process.env.NEXT_PUBLIC_FORMSUBMIT_CC;
 
 type Product = { id: number; title: string; price_ex_tax: number; price_incl_tax: number };
 type CartItem = { id: string; qty: number };
@@ -164,7 +163,7 @@ export default function CheckoutPage() {
       {submitError && (
         <div role="alert" className="mb-4 border border-red-300 bg-red-50 p-3 text-sm text-red-700">
           <p>{submitError}</p>
-          <p className="mt-1 text-xs">問題が続く場合は <Link href="/legal" className="underline">特定商取引法に基づく表記</Link> の連絡先をご確認ください。</p>
+          <p className="mt-1 text-xs">問題が続く場合は <Link href="/contact" className="underline">お問い合わせページ</Link> よりご連絡ください。</p>
         </div>
       )}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

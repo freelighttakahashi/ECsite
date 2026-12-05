@@ -12,3 +12,15 @@ body {
 .price-two-line .inc {
   @apply text-lg font-bold;
 }
+
+/* 商品説明内の画像・動画がコンテンツ幅をはみ出さないようにする */
+.prose img {
+  max-width: 100%;
+  height: auto;
+}
+.prose iframe {
+  max-width: 100%;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+}

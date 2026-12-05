@@ -21,12 +21,12 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             alt={product.title}
             width={600}
             height={600}
-            className="w-full h-auto border"
+            className="w-full aspect-square object-contain border"
           />
         )}
         <div className="flex gap-2 mt-2 flex-wrap">
           {product.images?.slice(1).map((img: string, i: number) => (
-            <Image key={i} src={img} alt="" width={80} height={80} className="border" />
+            <Image key={i} src={img} alt="" width={80} height={80} className="border w-20 h-20 object-contain" />
           ))}
         </div>
       </div>

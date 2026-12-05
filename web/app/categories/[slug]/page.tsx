@@ -18,7 +18,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         {products.map((p) => (
           <Link key={p.id} href={`/products/${p.id}`} className="border p-2 hover:shadow">
             {p.images?.[0] && (
-              <Image src={p.images[0]} alt={p.title} width={300} height={300} className="w-full h-auto" />
+              <Image src={p.images[0]} alt={p.title} width={300} height={300} className="w-full aspect-square object-contain" />
             )}
             <p className="mt-2 text-sm">{p.title}</p>
             <p className="price-two-line">

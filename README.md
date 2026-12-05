@@ -100,13 +100,13 @@
 
 ### Blocker 5: 商品ページのコンテンツが壊れている
 
-- [ ] YouTube iframe が4商品（`111096933` / `106429984` / `108522310` / `104803216`）で R2 の `/embed/...` に置換され、動画が表示されない。`data/raw/r2-url-mapping.json` から元URLを復元する
-- [ ] `W01.jpg`（商品 `102131754`）が 404。再アップロードまたは差し替える
+- [x] YouTube iframe が4商品（`111096933` / `106429984` / `108522310` / `104803216`）で R2 の `/embed/...` に置換され、動画が表示されない。`data/raw/r2-url-mapping.json` から元URLを復元する
+- [ ] `W01.jpg`（商品 `102131754`）が 404。再アップロードまたは差し替える（画像素材の用意が必要）
 - [ ] 画像なし商品 `161541779` / `183664654` の扱いを確認する（補完またはプレースホルダー）
-- [ ] 旧 `freelight.shop-pro.jp` リンクが34商品・約62箇所。内部リンク化または削除する
-- [ ] `111096933` の壊れた `<br </strong>` を修正する（React #418 の原因候補）
-- [ ] 「年内の発送」など旧運用の文言を削除する
-- [ ] サムネイルの縦横比・スマホでの iframe はみ出しを修正する（`object-contain` / `max-width:100%`）
+- [x] 旧 `freelight.shop-pro.jp` リンクを内部リンク化／削除する（商品リンクは `/products/<id>`、カテゴリは `/categories/<id>`、対応ページなしはリンク解除）
+- [x] `111096933` の壊れた `<br </strong>` を修正する（React #418 の原因候補）
+- [x] 「年内の発送」など旧運用の文言を削除する
+- [x] サムネイルの縦横比・スマホでの iframe はみ出しを修正する（`object-contain` / `max-width:100%`）
 
 ### Blocker 6: カート・注文フォームのバグ
 
@@ -240,7 +240,7 @@ python3 scripts/backup-formsubmit-orders.py
 - カスタムドメインを設定する
 - 環境変数 `NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` を本番用に設定する。控え送信先を使う場合は `NEXT_PUBLIC_FORMSUBMIT_CC` も設定する
 - R2 はカスタムドメインまたは Worker 経由で配信する（`r2.dev` は本番非対応）
-- `public/_headers` でセキュリティヘッダーを設定する（未作成）
+- `public/_headers` でセキュリティヘッダーを設定済み（`X-Content-Type-Options` / `X-Frame-Options` / `Referrer-Policy` / `Permissions-Policy` / `HSTS`）
 - 商品画像の URL を変更した場合は、3つの `products.json` と `next.config.ts` を更新する
 
 ---

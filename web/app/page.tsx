@@ -17,7 +17,7 @@ export default function HomePage() {
                 alt={p.title}
                 width={300}
                 height={300}
-                className="w-full h-auto"
+                className="w-full aspect-square object-contain"
               />
             )}
             <p className="mt-2 text-sm">{p.title}</p>

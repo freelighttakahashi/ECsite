@@ -1,7 +1,7 @@
 import { getProduct, products } from "@/lib/products";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ProductGallery from "./ProductGallery";
 
 export function generateStaticParams() {
   return products.map((p) => ({ id: String(p.id) }));
@@ -15,20 +15,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   return (
     <div className="grid md:grid-cols-2 gap-8">
       <div>
-        {product.images?.[0] && (
-          <Image
-            src={product.images[0]}
-            alt={product.title}
-            width={600}
-            height={600}
-            className="w-full aspect-square object-contain border"
-          />
-        )}
-        <div className="flex gap-2 mt-2 flex-wrap">
-          {product.images?.slice(1).map((img: string, i: number) => (
-            <Image key={i} src={img} alt="" width={80} height={80} className="border w-20 h-20 object-contain" />
-          ))}
-        </div>
+        <ProductGallery images={product.images ?? []} title={product.title} />
       </div>
       <div>
         <h1 className="text-2xl font-bold">{product.title}</h1>

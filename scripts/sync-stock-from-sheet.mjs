@@ -13,8 +13,9 @@
  *
  * 注意:
  * - 在庫数は非公開のため、公開JSONには実数を書き込みません。
- * - stock <= 0 の場合のみ stock: 0（売切れ）を書き込みます。
- * - stock > 0 または空欄の行は stock: null（販売可・管理対象外/在庫あり）として扱います。
+ * - stock <= 0: stock: 0（売切れ）
+ * - stock 1〜3: stock: -1（残りわずか。実数は公開しない）
+ * - stock > 3 または空欄: stock: null（在庫あり/管理対象外）
  * - シートに存在しない商品は stock を変更しません。
  */
 import fs from "node:fs";
@@ -101,8 +102,12 @@ async function main() {
         console.warn(`WARN: product_id=${id} の stock が数値ではありません: "${rawStock}"`);
         continue;
       }
-      // 公開JSONには実数を入れない（在庫数は非公開）。売切れのみ 0、それ以外は null。
-      stockMap.set(id, Math.floor(n) <= 0 ? 0 : null);
+      // 公開JSONには実数を入れない（在庫数は非公開）。
+      const v = Math.floor(n);
+      if (v <= 0) stockMap.set(id, 0);       // 売切れ
+      else if (v <= 3) stockMap.set(id, -1);  // 残りわずか（実数は出さない）
+      else stockMap.set(id, null);            // 在庫あり
+    }
     }
   }
 

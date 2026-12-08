@@ -1,4 +1,4 @@
-import { getProduct, isSoldOut, products } from "@/lib/products";
+import { getProduct, isLowStock, isSoldOut, products } from "@/lib/products";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProductGallery from "./ProductGallery";
@@ -24,6 +24,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <span className="ex">{product.price_ex_tax.toLocaleString()}円</span>
           <span className="inc">（税込 {product.price_incl_tax.toLocaleString()}円）</span>
         </div>
+        {!isSoldOut(product) && isLowStock(product) && (
+          <p className="mt-3 text-sm font-bold text-amber-700">残りわずか</p>
+        )}
         <div
           className="mt-6 prose prose-sm"
           dangerouslySetInnerHTML={{ __html: product.description_html ?? "" }}

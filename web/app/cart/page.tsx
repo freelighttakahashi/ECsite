@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { isSoldOut, products } from "@/lib/products";
+import { isLowStock, isSoldOut, products } from "@/lib/products";
 
 type CartItem = { id: string; qty: number };
 
@@ -75,6 +75,7 @@ function CartContent() {
                     <p className="font-medium">
                       {p?.title ?? `商品ID: ${i.id}`}
                       {soldOut && <span className="ml-2 text-xs font-bold text-red-600">SOLD OUT</span>}
+                      {!soldOut && isLowStock(p) && <span className="ml-2 text-xs font-bold text-amber-700">残りわずか</span>}
                     </p>
                     {soldOut ? (
                       <p className="text-sm text-red-600">この商品は売り切れのためご注文できません。削除してください。</p>

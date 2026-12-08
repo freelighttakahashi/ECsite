@@ -10,6 +10,8 @@ export type Product = {
   price_incl_tax: number;
   is_new: boolean;
   images: string[];
+  /** 在庫数。未設定(undefined/null)は在庫管理対象外として扱い販売可。0以下は売切れ。 */
+  stock?: number | null;
 };
 
 function toNumber(v: string | number): number {
@@ -17,19 +19,34 @@ function toNumber(v: string | number): number {
   return parseInt(String(v).replace(/,/g, ""), 10) || 0;
 }
 
-export const products: Product[] = (raw as any[]).map((p) => ({
-  id: Number(p.id),
-  title: p.title,
-  description_html: p.description_html ?? "",
-  category_id: Number(p.category_id),
-  category: p.category_display ?? p.category ?? "",
-  price_ex_tax: toNumber(p.price_ex_tax),
-  price_incl_tax: toNumber(p.price_incl_tax),
-  is_new: Boolean(p.is_new),
-  images: typeof p.images === "string"
-    ? p.images.split(";").map((s: string) => s.trim()).filter(Boolean)
-    : Array.isArray(p.images) ? p.images : [],
-}));
+export const products: Product[] = (raw as any[]).map((p) => {
+  const stockRaw = p.stock;
+  const stock =
+    stockRaw === "" || stockRaw === undefined || stockRaw === null
+      ? null
+      : Number(stockRaw);
+  return {
+    id: Number(p.id),
+    title: p.title,
+    description_html: p.description_html ?? "",
+    category_id: Number(p.category_id),
+    category: p.category_display ?? p.category ?? "",
+    price_ex_tax: toNumber(p.price_ex_tax),
+    price_incl_tax: toNumber(p.price_incl_tax),
+    is_new: Boolean(p.is_new),
+    images: typeof p.images === "string"
+      ? p.images.split(";").map((s: string) => s.trim()).filter(Boolean)
+      : Array.isArray(p.images) ? p.images : [],
+    stock: stock !== null && Number.isFinite(stock) ? stock : null,
+  };
+});
+
+export function isSoldOut(product: Pick<Product, "stock"> | undefined | null) {
+  if (!product) return false;
+  // stock が null/undefined の場合は在庫管理対象外（販売可）
+  if (product.stock === null || product.stock === undefined) return false;
+  return product.stock <= 0;
+}
 
 export function getProduct(id: string | number) {
   return products.find((p) => String(p.id) === String(id));

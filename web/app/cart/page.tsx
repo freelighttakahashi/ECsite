@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { products } from "@/lib/products";
+import { isSoldOut, products } from "@/lib/products";
 
 type CartItem = { id: string; qty: number };
 
@@ -19,10 +19,14 @@ function CartContent() {
     const add = sp.get("add");
     const qty = Math.max(1, parseInt(sp.get("qty") || "1", 10) || 1);
     if (add) {
-      const idx = cart.findIndex((i) => i.id === add);
-      if (idx >= 0) cart[idx].qty += qty;
-      else cart.push({ id: add, qty });
-      localStorage.setItem("cart", JSON.stringify(cart));
+      const product = products.find((x) => String(x.id) === String(add));
+      // 売切れ商品は追加しない
+      if (!product || !isSoldOut(product)) {
+        const idx = cart.findIndex((i) => i.id === add);
+        if (idx >= 0) cart[idx].qty += qty;
+        else cart.push({ id: add, qty });
+        localStorage.setItem("cart", JSON.stringify(cart));
+      }
       router.replace("/cart");
     }
     setItems(cart);
@@ -42,12 +46,15 @@ function CartContent() {
 
   const totalEx = items.reduce((sum, i) => {
     const p = products.find((x) => String(x.id) === i.id);
-    return sum + (p?.price_ex_tax ?? 0) * i.qty;
+    if (!p || isSoldOut(p)) return sum;
+    return sum + p.price_ex_tax * i.qty;
   }, 0);
   const totalIn = items.reduce((sum, i) => {
     const p = products.find((x) => String(x.id) === i.id);
-    return sum + (p?.price_incl_tax ?? 0) * i.qty;
+    if (!p || isSoldOut(p)) return sum;
+    return sum + p.price_incl_tax * i.qty;
   }, 0);
+  const hasSoldOut = items.some((i) => isSoldOut(products.find((x) => String(x.id) === i.id)));
 
   return (
     <div>
@@ -59,15 +66,23 @@ function CartContent() {
           <ul className="space-y-3">
             {items.map((i) => {
               const p = products.find((x) => String(x.id) === i.id);
-              const lineEx = (p?.price_ex_tax ?? 0) * i.qty;
-              const lineIn = (p?.price_incl_tax ?? 0) * i.qty;
+              const soldOut = isSoldOut(p);
+              const lineEx = soldOut ? 0 : (p?.price_ex_tax ?? 0) * i.qty;
+              const lineIn = soldOut ? 0 : (p?.price_incl_tax ?? 0) * i.qty;
               return (
                 <li key={i.id} className="border p-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                   <div className="flex-1">
-                    <p className="font-medium">{p?.title ?? `商品ID: ${i.id}`}</p>
-                    <p className="text-sm text-gray-500">
-                      単価（税込）: {(p?.price_incl_tax ?? 0).toLocaleString()}円 ×
+                    <p className="font-medium">
+                      {p?.title ?? `商品ID: ${i.id}`}
+                      {soldOut && <span className="ml-2 text-xs font-bold text-red-600">SOLD OUT</span>}
                     </p>
+                    {soldOut ? (
+                      <p className="text-sm text-red-600">この商品は売り切れのためご注文できません。削除してください。</p>
+                    ) : (
+                      <p className="text-sm text-gray-500">
+                        単価（税込）: {(p?.price_incl_tax ?? 0).toLocaleString()}円 ×
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-3">
                     <input
@@ -76,6 +91,7 @@ function CartContent() {
                       value={i.qty}
                       onChange={(e) => updateQty(i.id, parseInt(e.target.value, 10) || 1)}
                       className="border w-16 px-2 py-1"
+                      disabled={soldOut}
                     />
                     <span className="text-sm whitespace-nowrap">
                       小計（税込）: {lineIn.toLocaleString()}円
@@ -84,9 +100,11 @@ function CartContent() {
                       削除
                     </button>
                   </div>
-                  <div className="text-xs text-gray-400 md:hidden">
-                    税抜小計: {lineEx.toLocaleString()}円
-                  </div>
+                  {!soldOut && (
+                    <div className="text-xs text-gray-400 md:hidden">
+                      税抜小計: {lineEx.toLocaleString()}円
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -99,9 +117,18 @@ function CartContent() {
       )}
       <div className="mt-6">
         {items.length > 0 ? (
-          <Link href="/checkout" className="bg-black text-white px-6 py-2 inline-block">
-            レジに進む
-          </Link>
+          hasSoldOut ? (
+            <div className="space-y-2">
+              <p className="text-sm text-red-600">売り切れの商品がカートに含まれています。削除してからレジに進んでください。</p>
+              <button type="button" disabled className="bg-gray-400 text-white px-6 py-2 cursor-not-allowed">
+                レジに進む
+              </button>
+            </div>
+          ) : (
+            <Link href="/checkout" className="bg-black text-white px-6 py-2 inline-block">
+              レジに進む
+            </Link>
+          )
         ) : (
           <p className="text-sm text-gray-500">商品を追加するとレジに進めます。</p>
         )}

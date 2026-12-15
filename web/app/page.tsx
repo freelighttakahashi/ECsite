@@ -1,15 +1,17 @@
-import { products, categories } from "@/lib/products";
+import { getCategories, getProducts } from "@/lib/products";
 import Link from "next/link";
 import Image from "next/image";
 
-export default function HomePage() {
-  const sorted = [...products].sort((a, b) => b.id - a.id);
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const [products, categories] = await Promise.all([getProducts(), getCategories()]);
 
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6">New Items</h1>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {sorted.map((p) => (
+        {products.map((p) => (
           <Link key={p.id} href={`/products/${p.id}`} className="border p-2 hover:shadow">
             {p.images?.[0] && (
               <Image

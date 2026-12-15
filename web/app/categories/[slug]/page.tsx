@@ -1,19 +1,19 @@
-import { getProductsByCategory, categories } from "@/lib/products";
+import { getCategories, getProductsByCategory } from "@/lib/products";
 import Link from "next/link";
 import Image from "next/image";
+import { notFound } from "next/navigation";
 
-export function generateStaticParams() {
-  return categories.map((c) => ({ slug: c.id }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const [categories, products] = await Promise.all([getCategories(), getProductsByCategory(slug)]);
   const category = categories.find((c) => c.id === slug);
-  const products = getProductsByCategory(slug);
+  if (!category) notFound();
 
   return (
     <div>
-      <h1 className="text-2xl font-bold mb-6">{category?.name ?? "カテゴリ"}</h1>
+      <h1 className="text-2xl font-bold mb-6">{category.name}</h1>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {products.map((p) => (
           <Link key={p.id} href={`/products/${p.id}`} className="border p-2 hover:shadow">

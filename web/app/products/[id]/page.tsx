@@ -1,15 +1,13 @@
-import { getProduct, isLowStock, isSoldOut, products } from "@/lib/products";
+import { getProduct, isLowStock, isSoldOut } from "@/lib/products";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProductGallery from "./ProductGallery";
 
-export function generateStaticParams() {
-  return products.map((p) => ({ id: String(p.id) }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const product = getProduct(id);
+  const product = await getProduct(id);
   if (!product) notFound();
 
   return (

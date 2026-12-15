@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { isLowStock, isSoldOut, products } from "@/lib/products";
+import { isLowStock, isSoldOut, type Product } from "@/lib/product-shared";
 
 type CartItem = { id: string; qty: number };
 
@@ -11,8 +11,25 @@ function CartContent() {
   const sp = useSearchParams();
   const router = useRouter();
   const [items, setItems] = useState<CartItem[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch("/api/products", { cache: "no-store" });
+        const data = (await res.json()) as Product[];
+        setProducts(Array.isArray(data) ? data : []);
+      } catch {
+        setProducts([]);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (loading) return;
     const raw = localStorage.getItem("cart");
     let cart: CartItem[] = raw ? JSON.parse(raw) : [];
 
@@ -30,7 +47,7 @@ function CartContent() {
       router.replace("/cart");
     }
     setItems(cart);
-  }, [sp, router]);
+  }, [sp, router, loading, products]);
 
   const remove = (id: string) => {
     const next = items.filter((i) => i.id !== id);
@@ -55,6 +72,8 @@ function CartContent() {
     return sum + p.price_incl_tax * i.qty;
   }, 0);
   const hasSoldOut = items.some((i) => isSoldOut(products.find((x) => String(x.id) === i.id)));
+
+  if (loading) return <p>読み込み中...</p>;
 
   return (
     <div>

@@ -32,6 +32,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
   if (isLoginPath && user) {
+    // 非管理者が /admin から戻されたときのリダイレクトループを防ぐ
+    if (request.nextUrl.searchParams.get("error") === "unauthorized") {
+      return response;
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/admin";
     return NextResponse.redirect(url);

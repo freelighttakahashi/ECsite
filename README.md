@@ -11,7 +11,7 @@
 | フレームワーク | Next.js 15（App Router） |
 | ホスティング想定 | Cloudflare Pages（`@cloudflare/next-on-pages`） |
 | データベース | Supabase（商品・カテゴリ・管理者・注文の正本） |
-| 注文処理 | `/api/orders` → Supabase RPC `create_order`（在庫確認・在庫減算・注文保存）+ ショップ通知メール送信（FormSubmit） |
+| 注文処理 | `/api/orders` → Supabase RPC `create_order`（在庫確認・在庫減算・注文保存）+ ショップ通知（FormSubmit）+ 顧客向け自動返信（Resend設定時） |
 | お問い合わせ | FormSubmit（`web/app/contact/page.tsx`） |
 | 画像 | Cloudflare R2（`next.config.ts` で remotePatterns 設定） |
 | 会員機能 | なし（ゲスト注文） |
@@ -25,12 +25,12 @@
 - **商品表示**: Supabase から公開商品・カテゴリを取得して表示（`web/lib/products.ts`）
 - **在庫表示**: `stock` に応じて販売可 / 残りわずか（1〜3）/ SOLD OUT（0）を表示。`null` は在庫管理対象外（販売可）
 - **カート/注文**: localStorage カート、入力バリデーション、売切れチェック、注文API呼び出し（`web/app/cart/page.tsx`、`web/app/checkout/page.tsx`）
-- **注文API**: Supabase RPC `create_order` を service role で実行し、在庫確認・在庫減算・注文レコード作成をトランザクションで実施（`web/app/api/orders/route.ts`、`docs/supabase-order-rpc.sql`）
+- **注文API**: Supabase RPC `create_order` を service role で実行し、在庫確認・在庫減算・注文レコード作成をトランザクションで実施。ショップ通知（FormSubmit）と顧客向け自動返信（Resend設定時）を送信（`web/app/api/orders/route.ts`、`docs/supabase-order-rpc.sql`）
 - **管理画面**: `/admin/login` ログイン、middleware 保護、商品一覧、在庫数の即時更新、商品追加/編集/削除（`web/app/admin/*`、`web/middleware.ts`）
 - **DB定義**: スキーマ/RPC/初期投入SQLあり（`docs/supabase-schema.sql`、`docs/supabase-order-rpc.sql`、`docs/supabase-seed.sql`）
 
 ### 未実装・要確認
-- **注文通知メール（ショップ向け）**: `/api/orders` で `create_order` 成功後に FormSubmit でショップ通知を送信する実装を追加済み（顧客向け自動案内はなし）。本番の通知先（`NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` / `NEXT_PUBLIC_FORMSUBMIT_CC`）と送信確認は要確認。
+- **注文通知メール**: `/api/orders` で `create_order` 成功後に、ショップ通知（FormSubmit）と顧客向け自動返信（Resend設定時）を送信する実装を追加済み。本番の通知先（`NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` / `NEXT_PUBLIC_FORMSUBMIT_CC`）と Resend 設定（`RESEND_API_KEY` / `ORDER_MAIL_FROM` / `ORDER_MAIL_REPLY_TO`）の確認が必要。
 - **注文管理画面**: `orders` テーブルはあるが、管理画面での注文一覧・詳細・ステータス更新UIは未作成（現状はSupabaseダッシュボードで確認）。
 - **本番環境のセットアップ確認**: Supabase SQL適用、管理者ユーザー/`profiles` 登録、Cloudflare Pages の環境変数設定、実データ投入の実施状況は要確認。
 - **旧データ/旧スクリプトの整理**: 静的JSONやGAS/スプレッドシート同期スクリプトが残っている（現行のSupabase構成とは別系統）。
@@ -48,7 +48,8 @@ Next.js (Cloudflare Pages / edge runtime)
 │   │   ├── 在庫確認
 │   │   ├── 在庫減算
 │   │   └── orders へ注文保存
-│   └── FormSubmit でショップへ注文通知メール送信
+│   ├── FormSubmit でショップへ注文通知メール送信
+│   └── Resend で顧客へ自動確認メール送信（設定時）
 ├── 管理画面: Supabase Auth + profiles.role(owner/staff)
 └── お問い合わせ: FormSubmit（注文フローとは別）
 ```
@@ -78,6 +79,13 @@ npm install
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+
+# 注文通知（任意/運用に応じて設定）
+# NEXT_PUBLIC_FORMSUBMIT_ENDPOINT=https://formsubmit.co/ajax/your-shop@example.com
+# NEXT_PUBLIC_FORMSUBMIT_CC=backup@example.com
+# RESEND_API_KEY=re_xxxxxxxxx
+# ORDER_MAIL_FROM="FREELIGHT <shop@example.com>"
+# ORDER_MAIL_REPLY_TO=shop@example.com
 ```
 
 ### 3. Supabase セットアップ
@@ -136,7 +144,7 @@ data/                    # 旧スクレイプ/移行用データ
 ## 次に着手すること（優先順）
 
 1. **注文通知の本番確認**（最優先）  
-   FormSubmit の通知先（本番アドレス/CC）を設定し、テスト注文でショップ通知が届くことを確認する。
+   FormSubmit のショップ通知先と Resend（顧客向け自動返信）を設定し、テスト注文で両方のメールが届くことを確認する。
 2. **管理画面の注文対応**  
    注文一覧・詳細・ステータス更新（入金確認/発送済みなど）を追加する。
 3. **本番環境の通し確認**  

@@ -24,6 +24,29 @@ function yen(n: number | undefined) {
   return typeof n === "number" && Number.isFinite(n) ? `${n.toLocaleString()}円` : "-";
 }
 
+function getOrderMailConfig() {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.ORDER_MAIL_FROM?.trim();
+  const replyTo = process.env.ORDER_MAIL_REPLY_TO?.trim();
+  if (!apiKey || !from) return null;
+  return { apiKey, from, replyTo: replyTo || undefined };
+}
+
+function buildItemLines(itemDetails: OrderItemDetail[]) {
+  if (itemDetails.length === 0) return "-（明細情報なし）";
+  return itemDetails
+    .map((it) => {
+      const title = String(it.title ?? `商品ID:${it.id ?? "-"}`);
+      const qty = Number(it.qty ?? 0);
+      const ex = yen(it.price_ex_tax);
+      const incl = yen(it.price_incl_tax);
+      const subEx = yen(it.subtotal_ex_tax);
+      const subIncl = yen(it.subtotal_incl_tax);
+      return `- ${title} (ID:${it.id ?? "-"}) / 数量:${qty} / 単価(税抜):${ex} / 単価(税込):${incl} / 小計(税抜):${subEx} / 小計(税込):${subIncl}`;
+    })
+    .join("\n");
+}
+
 async function notifyShopOrder(params: {
   orderNumber: string;
   customerName: string;
@@ -35,19 +58,7 @@ async function notifyShopOrder(params: {
   totalExTax?: number;
   totalInclTax?: number;
 }) {
-  const itemLines = params.itemDetails.length > 0
-    ? params.itemDetails
-        .map((it) => {
-          const title = String(it.title ?? `商品ID:${it.id ?? "-"}`);
-          const qty = Number(it.qty ?? 0);
-          const ex = yen(it.price_ex_tax);
-          const incl = yen(it.price_incl_tax);
-          const subEx = yen(it.subtotal_ex_tax);
-          const subIncl = yen(it.subtotal_incl_tax);
-          return `- ${title} (ID:${it.id ?? "-"}) / 数量:${qty} / 単価(税抜):${ex} / 単価(税込):${incl} / 小計(税抜):${subEx} / 小計(税込):${subIncl}`;
-        })
-        .join("\n")
-    : "-（明細情報なし）";
+  const itemLines = buildItemLines(params.itemDetails);
 
   const message = [
     `注文番号: ${params.orderNumber}`,
@@ -94,6 +105,79 @@ async function notifyShopOrder(params: {
   if (!res.ok || !ok) {
     throw new Error(data?.message || `通知送信に失敗しました (${res.status})`);
   }
+}
+
+async function notifyCustomerOrder(params: {
+  orderNumber: string;
+  customerName: string;
+  email: string;
+  phone: string;
+  address: string;
+  note: string;
+  itemDetails: OrderItemDetail[];
+  totalExTax?: number;
+  totalInclTax?: number;
+}) {
+  const mail = getOrderMailConfig();
+  if (!mail) {
+    return { sent: false, skipped: true as const, reason: "RESEND_API_KEY / ORDER_MAIL_FROM が未設定" };
+  }
+
+  const itemLines = buildItemLines(params.itemDetails);
+  const subject = `【FREELIGHT】ご注文を受け付けました（${params.orderNumber}）`;
+  const text = [
+    `${params.customerName} 様`,
+    "",
+    "この度はFREELIGHT ONLINE STOREをご利用いただきありがとうございます。",
+    "以下の内容でご注文を受け付けました（本メールは自動送信です）。",
+    "",
+    `ご注文番号: ${params.orderNumber}`,
+    "",
+    "【今後のご案内】",
+    "・5営業日以内に送料を確認のうえ、送料込みの合計金額と振込先を記載したメールをお送りします。",
+    "・7日を過ぎてもご案内メールが届かない場合は、迷惑メールフォルダをご確認ください。",
+    "・確認後も見当たらない場合は、お手数ですがご注文番号・お名前を記載のうえ、お問い合わせページよりご連絡ください。",
+    "",
+    "※本メールはご注文受付のご案内です。ご入金確認後に発送手続きを行います。",
+    "",
+    "【ご注文内容】",
+    itemLines,
+    "",
+    `商品合計(税抜): ${yen(params.totalExTax)}`,
+    `商品合計(税込): ${yen(params.totalInclTax)}`,
+    "※送料は別途ご案内いたします。",
+    "",
+    "【お届け先・ご連絡先】",
+    `お名前: ${params.customerName}`,
+    `メールアドレス: ${params.email}`,
+    `電話番号: ${params.phone || "-"}`,
+    `住所: ${params.address}`,
+    `備考: ${params.note || "-"}`,
+    "",
+    "――――――――――",
+    "FREELIGHT ONLINE STORE",
+  ].join("\n");
+
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${mail.apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: mail.from,
+      to: [params.email],
+      ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
+      subject,
+      text,
+    }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.message || `顧客向け自動返信の送信に失敗しました (${res.status})`);
+  }
+  return { sent: true as const, skipped: false as const };
 }
 
 export async function POST(req: Request) {
@@ -167,12 +251,37 @@ export async function POST(req: Request) {
       console.error("[order-notify] failed", { orderNumber: finalOrderNumber, error: notificationError });
     }
 
+    let customerNotificationSent = false;
+    let customerNotificationSkipped = false;
+    let customerNotificationError: string | undefined;
+    try {
+      const r = await notifyCustomerOrder({
+        orderNumber: finalOrderNumber,
+        customerName,
+        email,
+        phone,
+        address,
+        note,
+        itemDetails,
+        totalExTax: result.total_ex_tax,
+        totalInclTax: result.total_incl_tax,
+      });
+      customerNotificationSent = r.sent;
+      customerNotificationSkipped = r.skipped;
+    } catch (e) {
+      customerNotificationError = e instanceof Error ? e.message : "顧客向け自動返信の送信に失敗しました";
+      console.error("[order-customer-notify] failed", { orderNumber: finalOrderNumber, error: customerNotificationError });
+    }
+
     return NextResponse.json({
       ok: true,
       orderNumber: finalOrderNumber,
       totalInclTax: result.total_incl_tax,
       notificationSent,
+      customerNotificationSent,
+      customerNotificationSkipped,
       ...(notificationError ? { notificationError } : {}),
+      ...(customerNotificationError ? { customerNotificationError } : {}),
     });
   } catch {
     return bad("注文処理に失敗しました。時間をおいて再度お試しください。", 500);

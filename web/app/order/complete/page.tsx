@@ -24,10 +24,10 @@ function CompleteContent() {
       </div>
 
       <p className="mt-6 text-sm text-gray-600">
-        注文受付の自動確認メールは送信されません。担当者より振込先・送料をメールでご案内します。
+        ご注文受付の確認メールを自動送信します。あわせて担当者より、送料込みの合計金額・振込先をメールでご案内します。
       </p>
       <p className="mt-2 text-sm text-gray-600">
-        数日経っても連絡がない場合は、<a href="/contact" className="underline">お問い合わせページ</a>よりご連絡ください。
+        数日経ってもメールが届かない場合は、迷惑メールフォルダをご確認のうえ、<a href="/contact" className="underline">お問い合わせページ</a>よりご注文番号を添えてご連絡ください。
       </p>
       <a href="/" className="inline-block mt-6 underline">トップページへ戻る</a>
     </div>

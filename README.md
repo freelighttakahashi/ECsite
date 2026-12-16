@@ -33,7 +33,6 @@
 - **注文通知メール**: `/api/orders` で `create_order` 成功後に、ショップ通知（FormSubmit）と顧客向け自動返信（Resend設定時）を送信する実装を追加済み。本番の通知先（`NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` / `NEXT_PUBLIC_FORMSUBMIT_CC`）と Resend 設定（`RESEND_API_KEY` / `ORDER_MAIL_FROM` / `ORDER_MAIL_REPLY_TO`）の確認が必要。
 - **注文管理画面**: `orders` テーブルはあるが、管理画面での注文一覧・詳細・ステータス更新UIは未作成（現状はSupabaseダッシュボードで確認）。
 - **本番環境のセットアップ確認**: Supabase SQL適用、管理者ユーザー/`profiles` 登録、Cloudflare Pages の環境変数設定、実データ投入の実施状況は要確認。
-- **旧データ/旧スクリプトの整理**: 静的JSONやGAS/スプレッドシート同期スクリプトが残っている（現行のSupabase構成とは別系統）。
 
 ---
 
@@ -131,13 +130,15 @@ npm run deploy
 
 ```text
 web/app/                 # 画面・API（App Router）
-web/app/admin/           # 管理画面
-web/app/api/orders/      # 注文作成API（RPC呼び出し）
+web/app/admin/           # 管理画面（在庫管理・メール設定）
+web/app/api/orders/      # 注文作成API（RPC呼び出し + 通知）
 web/lib/products.ts      # Supabaseから商品/カテゴリ取得
+web/lib/mail-settings.ts # 自動返信メール設定（既定値/読込/プレースホルダー）
 web/lib/supabase/        # Supabaseクライアント（public/service/ssr/browser）
 docs/                    # DBスキーマ/RPC/seed/履歴
-scripts/                 # 画像移行・旧GAS/バックアップ等のスクリプト
-data/                    # 旧スクレイプ/移行用データ
+scripts/                 # 現行運用で使うスクリプト（Supabase投入など）
+scripts/legacy/          # 旧静的サイト/GAS/スプレッドシート運用のスクリプト（参照用）
+data/                    # 旧スクレイプ/移行用データ（参照用）
 ```
 
 ---
@@ -149,15 +150,12 @@ data/                    # 旧スクレイプ/移行用データ
 2. **管理画面の注文対応**  
    注文一覧・詳細・ステータス更新（入金確認/発送済みなど）を追加する。
 3. **本番環境の通し確認**  
-   Supabase SQL適用、管理者登録、env設定、注文〜在庫減算〜通知までのE2E確認を行う。
-4. **ドキュメント/旧資産の整理**  
-   現行運用に合わせてREADME・運用メモを更新し、旧静的/スプレッドシート系スクリプトの位置づけを明確化する。
+   Supabase SQL適用（`mail_settings` 含む）、管理者登録、env設定、注文〜在庫減算〜通知までのE2E確認を行う。
 
 ---
 
 ## メモ（レガシー/注意点）
 
-- `scripts/gas/order-endpoint.gs` はスプレッドシート在庫 + メール送信の旧/別フロー用。現行のSupabase注文フローとはそのままでは接続されていない。
-- `web/data/products.json` / `web/public/data/products.json` は旧静的構成の名残。現行表示はSupabase参照。
+- `scripts/legacy/` は旧静的サイト/GAS/スプレッドシート運用のスクリプト置き場（現行のSupabase構成では未使用）。
 - `web/.env.local` などの秘密情報はコミットしない（`.gitignore` で除外）。
 - `web/.next` / `web/out` / `web/.wrangler` / `node_modules` は生成物・ローカル環境物が含まれるため、扱いに注意する。

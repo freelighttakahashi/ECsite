@@ -2,6 +2,8 @@ import "./globals.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+export const runtime = "edge";
+
 export const metadata: Metadata = {
   title: "FREELIGHT ONLINE STORE",
   description: "FREELIGHT - Simple is the best - アウトドアギア",

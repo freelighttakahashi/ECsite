@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 type OrderItemInput = { id: number | string; qty: number };

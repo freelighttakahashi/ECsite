@@ -216,3 +216,8 @@ create index if not exists products_published_idx on public.products(is_publishe
 create index if not exists products_created_idx on public.products(created_at desc);
 create index if not exists orders_status_idx on public.orders(status);
 create index if not exists orders_created_idx on public.orders(created_at desc);
+
+-- Table grants are separate from RLS policies. Admin requests need SELECT
+-- for the order list/details and UPDATE for status changes; is_admin() in the
+-- policies still limits those operations to owner/staff profiles.
+grant select, update on table public.orders to authenticated;

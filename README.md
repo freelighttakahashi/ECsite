@@ -41,9 +41,9 @@
 - **Supabase（報告あり）**: `docs/supabase-schema.sql` / `docs/supabase-order-rpc.sql` / `docs/supabase-mail-settings.sql` をSQL Editorで実行済み（エラーなし）。管理者ユーザー作成と `profiles` 登録も実施済みの認識
 
 ### 現在起きている問題
-- **管理画面ログイン後にサーバーエラー**: `https://freelight-preview.pages.dev/admin/login` はシークレットウィンドウで表示できるが、ログイン後に `Application error: a server-side exception has occurred...`（Digest: `2725773484`）が発生する。通常ブラウザではログイン画面表示時にも同Digestのエラーが出たことがある。
-- **疑い（要確認）**: デプロイ済みビルドが参照している Supabase プロジェクト（`https://fhfdrgxzltamicicyddv.supabase.co`）と、SQL適用・管理者登録を行った Supabase プロジェクトが一致していない可能性。
-- **次の確認ポイント**: CloudflareのSupabase系変数（URL/ANON KEY/SERVICE ROLE KEY）がSQLを実行したSupabaseプロジェクトと同一か確認する。Supabase Table Editorで同一プロジェクト内に `profiles` / `orders` / `mail_settings` が存在するか、`profiles` にログインユーザーの `user_id` と `role`（`owner` or `staff`）があるか確認する。
+- **注文管理だけサーバーエラー**: Cloudflare Pages の本番ログで `permission denied for table orders` を確認。在庫管理とメール設定、管理者プロフィールは読み込めるため、接続先やログインではなく `orders` テーブルの SQL 権限不足。
+- **修正**: Supabase SQL Editor で `docs/supabase-orders-permissions.sql` を対象プロジェクトに対して実行する。`authenticated` に `SELECT` / `UPDATE` テーブル権限を付与するが、RLS の `is_admin()` ポリシーにより owner/staff 以外は引き続き注文へアクセスできない。
+- `docs/supabase-schema.sql` にも同じ GRANT を追加済み。新規セットアップでは同ファイルを実行すればよい。
 
 ---
 

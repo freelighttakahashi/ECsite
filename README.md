@@ -31,6 +31,7 @@
 
 ### 未実装・要確認
 - **注文通知メール**: `/api/orders` で `create_order` 成功後に、ショップ通知（FormSubmit）と顧客向け自動返信（Resend設定時）を送信する実装を追加済み。本番の通知先（`NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` / `NEXT_PUBLIC_FORMSUBMIT_CC`）と Resend 設定（`RESEND_API_KEY` / `ORDER_MAIL_FROM` / `ORDER_MAIL_REPLY_TO`）の確認が必要。
+- **Resendドメイン設定（後で対応）**: `freelight.jp` のDNS設定が未確認のため、Resendの送信ドメイン認証と `ORDER_MAIL_FROM` の本設定は後回し。`ORDER_MAIL_FROM` 未設定の間は顧客向け自動返信はスキップされる（注文処理・ショップ通知は継続）。
 - **本番環境のセットアップ確認**: Supabase SQL適用、管理者ユーザー/`profiles` 登録、Cloudflare Pages の環境変数設定、実データ投入の実施状況は要確認。
 
 ---

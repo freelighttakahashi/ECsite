@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { FORMSUBMIT_BLACKLIST, FORMSUBMIT_CC, FORMSUBMIT_ENDPOINT } from "@/lib/formsubmit";
+import { getCustomerOrderReplyTemplate, renderMailTemplate } from "@/lib/mail-settings";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -108,6 +109,7 @@ async function notifyShopOrder(params: {
 }
 
 async function notifyCustomerOrder(params: {
+  supabase: any;
   orderNumber: string;
   customerName: string;
   email: string;
@@ -124,39 +126,21 @@ async function notifyCustomerOrder(params: {
   }
 
   const itemLines = buildItemLines(params.itemDetails);
-  const subject = `【FREELIGHT】ご注文を受け付けました（${params.orderNumber}）`;
-  const text = [
-    `${params.customerName} 様`,
-    "",
-    "この度はFREELIGHT ONLINE STOREをご利用いただきありがとうございます。",
-    "以下の内容でご注文を受け付けました（本メールは自動送信です）。",
-    "",
-    `ご注文番号: ${params.orderNumber}`,
-    "",
-    "【今後のご案内】",
-    "・5営業日以内に送料を確認のうえ、送料込みの合計金額と振込先を記載したメールをお送りします。",
-    "・7日を過ぎてもご案内メールが届かない場合は、迷惑メールフォルダをご確認ください。",
-    "・確認後も見当たらない場合は、お手数ですがご注文番号・お名前を記載のうえ、お問い合わせページよりご連絡ください。",
-    "",
-    "※本メールはご注文受付のご案内です。ご入金確認後に発送手続きを行います。",
-    "",
-    "【ご注文内容】",
-    itemLines,
-    "",
-    `商品合計(税抜): ${yen(params.totalExTax)}`,
-    `商品合計(税込): ${yen(params.totalInclTax)}`,
-    "※送料は別途ご案内いたします。",
-    "",
-    "【お届け先・ご連絡先】",
-    `お名前: ${params.customerName}`,
-    `メールアドレス: ${params.email}`,
-    `電話番号: ${params.phone || "-"}`,
-    `住所: ${params.address}`,
-    `備考: ${params.note || "-"}`,
-    "",
-    "――――――――――",
-    "FREELIGHT ONLINE STORE",
-  ].join("\n");
+  const template = await getCustomerOrderReplyTemplate(params.supabase);
+  const values = {
+    注文番号: params.orderNumber,
+    お名前: params.customerName,
+    メールアドレス: params.email,
+    電話番号: params.phone || "-",
+    住所: params.address,
+    備考: params.note || "-",
+    注文内容: itemLines,
+    商品合計税抜: yen(params.totalExTax),
+    商品合計税込: yen(params.totalInclTax),
+  };
+
+  const subject = renderMailTemplate(template.subject, values);
+  const text = renderMailTemplate(template.body, values);
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -256,6 +240,7 @@ export async function POST(req: Request) {
     let customerNotificationError: string | undefined;
     try {
       const r = await notifyCustomerOrder({
+        supabase,
         orderNumber: finalOrderNumber,
         customerName,
         email,

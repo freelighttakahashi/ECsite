@@ -26,8 +26,8 @@
 - **在庫表示**: `stock` に応じて販売可 / 残りわずか（1〜3）/ SOLD OUT（0）を表示。`null` は在庫管理対象外（販売可）
 - **カート/注文**: localStorage カート、入力バリデーション、売切れチェック、注文API呼び出し（`web/app/cart/page.tsx`、`web/app/checkout/page.tsx`）
 - **注文API**: Supabase RPC `create_order` を service role で実行し、在庫確認・在庫減算・注文レコード作成をトランザクションで実施。ショップ通知（FormSubmit）と顧客向け自動返信（Resend設定時）を送信（`web/app/api/orders/route.ts`、`docs/supabase-order-rpc.sql`）
-- **管理画面**: `/admin/login` ログイン、middleware 保護、商品一覧、在庫数の即時更新、商品追加/編集/削除（`web/app/admin/*`、`web/middleware.ts`）
-- **DB定義**: スキーマ/RPC/初期投入SQLあり（`docs/supabase-schema.sql`、`docs/supabase-order-rpc.sql`、`docs/supabase-seed.sql`）
+- **管理画面**: `/admin/login` ログイン、middleware 保護、商品一覧、在庫数の即時更新、商品追加/編集/削除、メール設定（`web/app/admin/*`、`web/middleware.ts`）
+- **DB定義**: スキーマ/RPC/初期投入SQLあり（`docs/supabase-schema.sql`、`docs/supabase-order-rpc.sql`、`docs/supabase-mail-settings.sql`、`docs/supabase-seed.sql`）
 
 ### 未実装・要確認
 - **注文通知メール**: `/api/orders` で `create_order` 成功後に、ショップ通知（FormSubmit）と顧客向け自動返信（Resend設定時）を送信する実装を追加済み。本番の通知先（`NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` / `NEXT_PUBLIC_FORMSUBMIT_CC`）と Resend 設定（`RESEND_API_KEY` / `ORDER_MAIL_FROM` / `ORDER_MAIL_REPLY_TO`）の確認が必要。
@@ -94,7 +94,8 @@ Supabase SQL Editor で以下を順に実行:
 
 1. `docs/supabase-schema.sql`
 2. `docs/supabase-order-rpc.sql`
-3. （必要に応じて）`docs/supabase-seed.sql`
+3. `docs/supabase-mail-settings.sql`（顧客向け自動返信メール設定）
+4. （必要に応じて）`docs/supabase-seed.sql`
 
 その後:
 - Supabase Auth で管理者ユーザーを作成

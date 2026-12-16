@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 import { deleteProductAction, signOutAction, updateStockAction } from "./actions";
 import { DeleteProductButton } from "./DeleteProductButton";
+import { AdminNav } from "./AdminNav";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export default async function AdminPage() {
     <div>
       <div className="flex items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold">商品管理</h1>
+          <h1 className="text-2xl font-bold">管理画面</h1>
           <p className="text-sm text-gray-600 mt-1">ログイン中: {profile.display_name ?? profile.role}</p>
         </div>
         <div className="flex items-center gap-3">
@@ -37,6 +38,8 @@ export default async function AdminPage() {
           </form>
         </div>
       </div>
+
+      <AdminNav current="inventory" />
 
       <p className="text-sm text-gray-600 mb-4">
         在庫数は実数で保存されます。空欄にすると「在庫管理対象外（常に販売可）」になります。0で売切れ、1〜3で残りわずか表示です。

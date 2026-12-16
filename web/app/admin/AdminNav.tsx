@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 type Props = {
-  current: "inventory" | "settings";
+  current: "inventory" | "orders" | "settings";
 };
 
 export function AdminNav({ current }: Props) {
@@ -13,6 +13,9 @@ export function AdminNav({ current }: Props) {
     <div className="flex gap-2 border-b mb-6">
       <Link href="/admin" className={`${base} ${current === "inventory" ? active : inactive}`}>
         在庫管理
+      </Link>
+      <Link href="/admin/orders" className={`${base} ${current === "orders" ? active : inactive}`}>
+        注文管理
       </Link>
       <Link href="/admin/settings" className={`${base} ${current === "settings" ? active : inactive}`}>
         自動返信メール設定

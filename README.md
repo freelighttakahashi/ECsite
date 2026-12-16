@@ -26,12 +26,11 @@
 - **在庫表示**: `stock` に応じて販売可 / 残りわずか（1〜3）/ SOLD OUT（0）を表示。`null` は在庫管理対象外（販売可）
 - **カート/注文**: localStorage カート、入力バリデーション、売切れチェック、注文API呼び出し（`web/app/cart/page.tsx`、`web/app/checkout/page.tsx`）
 - **注文API**: Supabase RPC `create_order` を service role で実行し、在庫確認・在庫減算・注文レコード作成をトランザクションで実施。ショップ通知（FormSubmit）と顧客向け自動返信（Resend設定時）を送信（`web/app/api/orders/route.ts`、`docs/supabase-order-rpc.sql`）
-- **管理画面**: `/admin/login` ログイン、middleware 保護、商品一覧、在庫数の即時更新、商品追加/編集/削除、メール設定（`web/app/admin/*`、`web/middleware.ts`）
+- **管理画面**: `/admin/login` ログイン、middleware 保護、商品一覧、在庫数の即時更新、商品追加/編集/削除、注文一覧/詳細/ステータス更新、メール設定（`web/app/admin/*`、`web/middleware.ts`）
 - **DB定義**: スキーマ/RPC/初期投入SQLあり（`docs/supabase-schema.sql`、`docs/supabase-order-rpc.sql`、`docs/supabase-mail-settings.sql`、`docs/supabase-seed.sql`）
 
 ### 未実装・要確認
 - **注文通知メール**: `/api/orders` で `create_order` 成功後に、ショップ通知（FormSubmit）と顧客向け自動返信（Resend設定時）を送信する実装を追加済み。本番の通知先（`NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` / `NEXT_PUBLIC_FORMSUBMIT_CC`）と Resend 設定（`RESEND_API_KEY` / `ORDER_MAIL_FROM` / `ORDER_MAIL_REPLY_TO`）の確認が必要。
-- **注文管理画面**: `orders` テーブルはあるが、管理画面での注文一覧・詳細・ステータス更新UIは未作成（現状はSupabaseダッシュボードで確認）。
 - **本番環境のセットアップ確認**: Supabase SQL適用、管理者ユーザー/`profiles` 登録、Cloudflare Pages の環境変数設定、実データ投入の実施状況は要確認。
 
 ---
@@ -147,10 +146,8 @@ data/                    # 旧スクレイプ/移行用データ（参照用）
 
 1. **注文通知の本番確認**（最優先）  
    FormSubmit のショップ通知先と Resend（顧客向け自動返信）を設定し、テスト注文で両方のメールが届くことを確認する。
-2. **管理画面の注文対応**  
-   注文一覧・詳細・ステータス更新（入金確認/発送済みなど）を追加する。
-3. **本番環境の通し確認**  
-   Supabase SQL適用（`mail_settings` 含む）、管理者登録、env設定、注文〜在庫減算〜通知までのE2E確認を行う。
+2. **本番環境の通し確認**  
+   Supabase SQL適用（`mail_settings` 含む）、管理者登録、env設定、注文〜在庫減算〜通知〜管理画面確認までのE2E確認を行う。
 
 ---
 

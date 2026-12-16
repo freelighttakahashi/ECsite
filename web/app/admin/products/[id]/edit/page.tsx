@@ -4,6 +4,8 @@ import { ProductForm } from "../../ProductForm";
 
 export const dynamic = "force-dynamic";
 
+export const runtime = "edge";
+
 export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase } = await requireAdmin();

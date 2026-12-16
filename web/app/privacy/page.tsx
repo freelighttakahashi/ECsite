@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+export const runtime = "edge";
+
 export default function PrivacyPage() {
   return (
     <div className="max-w-3xl">

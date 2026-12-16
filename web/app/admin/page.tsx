@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/admin";
 import { deleteProductAction, signOutAction, updateStockAction } from "./actions";
 import { DeleteProductButton } from "./DeleteProductButton";
 
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 function stockLabel(stock: number | null) {

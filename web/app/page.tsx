@@ -2,6 +2,7 @@ import { getCategories, getProducts } from "@/lib/products";
 import Link from "next/link";
 import Image from "next/image";
 
+export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {

@@ -3,6 +3,8 @@ import { ProductForm } from "../ProductForm";
 
 export const dynamic = "force-dynamic";
 
+export const runtime = "edge";
+
 export default async function NewProductPage() {
   const { supabase } = await requireAdmin();
   const { data: categories } = await supabase.from("categories").select("id,name").order("sort_order");

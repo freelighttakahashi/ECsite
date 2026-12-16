@@ -1,3 +1,5 @@
+export const runtime = "edge";
+
 export default function LegalPage() {
   return (
     <div className="max-w-3xl">

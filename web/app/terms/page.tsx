@@ -1,3 +1,5 @@
+export const runtime = "edge";
+
 export default function TermsPage() {
   return (
     <div className="max-w-3xl">

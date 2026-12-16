@@ -26,7 +26,7 @@ export async function updateStockAction(formData: FormData) {
 
   const { error } = await supabase.from("products").update({ stock }).eq("id", id);
   if (error) throw new Error(`在庫更新に失敗しました: ${error.message}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin/inventory");
   revalidatePath("/");
 }
 
@@ -36,7 +36,7 @@ export async function deleteProductAction(formData: FormData) {
   if (!Number.isFinite(id)) throw new Error("商品IDが不正です。");
   const { error } = await supabase.from("products").delete().eq("id", id);
   if (error) throw new Error(`削除に失敗しました: ${error.message}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin/inventory");
   revalidatePath("/");
 }
 
@@ -81,8 +81,8 @@ export async function upsertProductAction(formData: FormData) {
   const { error } = await q;
   if (error) throw new Error(`保存に失敗しました: ${error.message}`);
 
-  revalidatePath("/admin");
+  revalidatePath("/admin/inventory");
   revalidatePath("/");
   revalidatePath(`/products/${id}`);
-  redirect("/admin");
+  redirect("/admin/inventory");
 }

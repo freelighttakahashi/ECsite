@@ -25,7 +25,7 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
           <p className="text-sm text-gray-600 mt-1">ログイン中: {profile.display_name ?? profile.role}</p>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/admin" className="border px-4 py-2 text-sm">在庫管理へ</Link>
+          <Link href="/admin/inventory" className="border px-4 py-2 text-sm">在庫管理へ</Link>
           <form action={signOutAction}>
             <button type="submit" className="border px-4 py-2 text-sm">ログアウト</button>
           </form>

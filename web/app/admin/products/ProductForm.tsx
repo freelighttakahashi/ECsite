@@ -88,7 +88,7 @@ export function ProductForm({
 
       <div className="flex gap-3">
         <button type="submit" className="bg-black text-white px-6 py-2">{mode === "edit" ? "更新する" : "登録する"}</button>
-        <a href="/admin" className="border px-6 py-2">戻る</a>
+        <a href="/admin/inventory" className="border px-6 py-2">戻る</a>
       </div>
     </form>
   );

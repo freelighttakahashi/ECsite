@@ -32,7 +32,18 @@
 ### 未実装・要確認
 - **注文通知メール**: `/api/orders` で `create_order` 成功後に、ショップ通知（FormSubmit）と顧客向け自動返信（Resend設定時）を送信する実装を追加済み。本番の通知先（`NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` / `NEXT_PUBLIC_FORMSUBMIT_CC`）と Resend 設定（`RESEND_API_KEY` / `ORDER_MAIL_FROM` / `ORDER_MAIL_REPLY_TO`）の確認が必要。
 - **Resendドメイン設定（後で対応）**: `freelight.jp` のDNS設定が未確認のため、Resendの送信ドメイン認証と `ORDER_MAIL_FROM` の本設定は後回し。`ORDER_MAIL_FROM` 未設定の間は顧客向け自動返信はスキップされる（注文処理・ショップ通知は継続）。
-- **本番環境のセットアップ確認**: Supabase SQL適用、管理者ユーザー/`profiles` 登録、Cloudflare Pages の環境変数設定、実データ投入の実施状況は要確認。
+- **本番環境の通し確認**: デプロイ後のE2E確認（注文〜在庫減算〜通知〜管理画面確認）は未完了。FormSubmit初回Activation確認も必要。
+
+### 現在の設定状況（ユーザー報告ベース）
+- **Cloudflare Pages**: `freelight-preview` にデプロイ済み（https://freelight-preview.pages.dev）
+- **Cloudflare Variables/Secrets（設定済み）**: `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` / `NEXT_PUBLIC_FORMSUBMIT_ENDPOINT`（`https://formsubmit.co/ajax/britzjp@gmail.com`）/ `RESEND_API_KEY` / `NODE_VERSION`
+- **Cloudflare Variables/Secrets（未設定）**: `NEXT_PUBLIC_FORMSUBMIT_CC`（任意）、`ORDER_MAIL_FROM`、`ORDER_MAIL_REPLY_TO`（Resendドメイン未設定のため後回し）
+- **Supabase（報告あり）**: `docs/supabase-schema.sql` / `docs/supabase-order-rpc.sql` / `docs/supabase-mail-settings.sql` をSQL Editorで実行済み（エラーなし）。管理者ユーザー作成と `profiles` 登録も実施済みの認識
+
+### 現在起きている問題
+- **管理画面ログイン後にサーバーエラー**: `https://freelight-preview.pages.dev/admin/login` はシークレットウィンドウで表示できるが、ログイン後に `Application error: a server-side exception has occurred...`（Digest: `2725773484`）が発生する。通常ブラウザではログイン画面表示時にも同Digestのエラーが出たことがある。
+- **疑い（要確認）**: デプロイ済みビルドが参照している Supabase プロジェクト（`https://fhfdrgxzltamicicyddv.supabase.co`）と、SQL適用・管理者登録を行った Supabase プロジェクトが一致していない可能性。
+- **次の確認ポイント**: CloudflareのSupabase系変数（URL/ANON KEY/SERVICE ROLE KEY）がSQLを実行したSupabaseプロジェクトと同一か確認する。Supabase Table Editorで同一プロジェクト内に `profiles` / `orders` / `mail_settings` が存在するか、`profiles` にログインユーザーの `user_id` と `role`（`owner` or `staff`）があるか確認する。
 
 ---
 
@@ -145,10 +156,12 @@ data/                    # 旧スクレイプ/移行用データ（参照用）
 
 ## 次に着手すること（優先順）
 
-1. **注文通知の本番確認**（最優先）  
-   FormSubmit のショップ通知先と Resend（顧客向け自動返信）を設定し、テスト注文で両方のメールが届くことを確認する。
-2. **本番環境の通し確認**  
-   Supabase SQL適用（`mail_settings` 含む）、管理者登録、env設定、注文〜在庫減算〜通知〜管理画面確認までのE2E確認を行う。
+1. **管理画面ログインエラーの解消**（最優先）  
+   Cloudflare の Supabase系 Variables/Secrets（`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY`）が、SQL適用・管理者登録を行った Supabase プロジェクトと同一か確認する。`profiles` / `orders` / `mail_settings` の存在と、ログインユーザーの `profiles.role`（`owner` or `staff`）を確認する。
+2. **注文通知の本番確認**  
+   FormSubmit のショップ通知先（初回Activation含む）を確認し、テスト注文でショップ通知が届くことを確認する。顧客向け自動返信は `ORDER_MAIL_FROM` 設定後に確認する。
+3. **本番環境の通し確認**  
+   注文〜在庫減算〜通知〜管理画面（注文/在庫/メール設定）までのE2E確認を行う。
 
 ---
 

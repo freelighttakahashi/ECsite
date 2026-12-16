@@ -15,7 +15,7 @@ export function AdminNav({ current }: Props) {
         在庫管理
       </Link>
       <Link href="/admin/settings" className={`${base} ${current === "settings" ? active : inactive}`}>
-        その他設定
+        自動返信メール設定
       </Link>
     </div>
   );

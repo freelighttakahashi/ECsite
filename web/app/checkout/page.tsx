@@ -96,7 +96,7 @@ export default function CheckoutPage() {
 
       const orderNumber = "FL-" + Date.now();
 
-      // DBに注文保存 + 在庫減算（Step 4）
+      // DBに注文保存 + 在庫減算 + ショップ通知
       const r = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -109,6 +109,7 @@ export default function CheckoutPage() {
             address: values.address,
             note: values.note || "",
             items: orderItems.map((it) => ({ id: it.id, qty: it.qty })),
+            itemDetails: orderItems,
             honeypot,
           },
         }),

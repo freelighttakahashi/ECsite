@@ -18,7 +18,7 @@ export default function TermsPage() {
           <h2 className="text-lg font-bold mb-2">2. 注文方法</h2>
           <p>
             お客様は、当サイトの注文フォームに必要事項を入力し、送信することで注文が完了します。
-            注文完了後、当店より注文確認メールをお送りします。
+            注文受付後、当店より振込先・送料等をご案内します（自動確認メールは送信されません）。
           </p>
         </section>
 
@@ -26,7 +26,7 @@ export default function TermsPage() {
           <h2 className="text-lg font-bold mb-2">3. 支払方法</h2>
           <p>
             お支払いは銀行振込のみとさせていただきます。
-            注文確認メールに記載の口座へ、指定の期限までにお振込みください。
+            当店からのご案内に記載の口座へ、指定の期限までにお振込みください。
           </p>
         </section>
 

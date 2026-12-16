@@ -11,7 +11,7 @@
 | フレームワーク | Next.js 15（App Router） |
 | ホスティング想定 | Cloudflare Pages（`@cloudflare/next-on-pages`） |
 | データベース | Supabase（商品・カテゴリ・管理者・注文の正本） |
-| 注文処理 | `/api/orders` → Supabase RPC `create_order`（在庫確認・在庫減算・注文保存） |
+| 注文処理 | `/api/orders` → Supabase RPC `create_order`（在庫確認・在庫減算・注文保存）+ ショップ通知メール送信（FormSubmit） |
 | お問い合わせ | FormSubmit（`web/app/contact/page.tsx`） |
 | 画像 | Cloudflare R2（`next.config.ts` で remotePatterns 設定） |
 | 会員機能 | なし（ゲスト注文） |
@@ -30,10 +30,9 @@
 - **DB定義**: スキーマ/RPC/初期投入SQLあり（`docs/supabase-schema.sql`、`docs/supabase-order-rpc.sql`、`docs/supabase-seed.sql`）
 
 ### 未実装・要確認
-- **注文通知メール**: 現行の注文フロー（`/api/orders` → `create_order`）はDB保存・在庫減算のみで、ショップ/顧客への通知メール送信は未実装。
+- **注文通知メール（ショップ向け）**: `/api/orders` で `create_order` 成功後に FormSubmit でショップ通知を送信する実装を追加済み（顧客向け自動案内はなし）。本番の通知先（`NEXT_PUBLIC_FORMSUBMIT_ENDPOINT` / `NEXT_PUBLIC_FORMSUBMIT_CC`）と送信確認は要確認。
 - **注文管理画面**: `orders` テーブルはあるが、管理画面での注文一覧・詳細・ステータス更新UIは未作成（現状はSupabaseダッシュボードで確認）。
 - **本番環境のセットアップ確認**: Supabase SQL適用、管理者ユーザー/`profiles` 登録、Cloudflare Pages の環境変数設定、実データ投入の実施状況は要確認。
-- **運用文言の最終調整**: 注文完了ページは「自動確認メールは送信されません」だが、利用規約には確認メール送信を前提とする記述があり要調整（通知実装方針に合わせて統一）。
 - **旧データ/旧スクリプトの整理**: 静的JSONやGAS/スプレッドシート同期スクリプトが残っている（現行のSupabase構成とは別系統）。
 
 ---
@@ -45,10 +44,11 @@ Next.js (Cloudflare Pages / edge runtime)
 ├── 商品・カテゴリ表示: Supabase (products / categories) をサーバー側で取得
 ├── カート: ブラウザ localStorage
 ├── 注文送信: POST /api/orders
-│   └── Supabase RPC create_order (service_role)
-│       ├── 在庫確認
-│       ├── 在庫減算
-│       └── orders へ注文保存
+│   ├── Supabase RPC create_order (service_role)
+│   │   ├── 在庫確認
+│   │   ├── 在庫減算
+│   │   └── orders へ注文保存
+│   └── FormSubmit でショップへ注文通知メール送信
 ├── 管理画面: Supabase Auth + profiles.role(owner/staff)
 └── お問い合わせ: FormSubmit（注文フローとは別）
 ```
@@ -135,8 +135,8 @@ data/                    # 旧スクレイプ/移行用データ
 
 ## 次に着手すること（優先順）
 
-1. **注文通知の実装**（最優先）  
-   `create_order` 成功後にショップへ通知する仕組みを追加する。必要に応じて顧客向け案内も実装し、完了画面・利用規約の文言を揃える。
+1. **注文通知の本番確認**（最優先）  
+   FormSubmit の通知先（本番アドレス/CC）を設定し、テスト注文でショップ通知が届くことを確認する。
 2. **管理画面の注文対応**  
    注文一覧・詳細・ステータス更新（入金確認/発送済みなど）を追加する。
 3. **本番環境の通し確認**  

@@ -22,7 +22,7 @@ function LoginForm() {
     const supabase = createBrowserSupabaseClient();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      setError("ログインに失敗しました。メールアドレスとパスワードを確認してください。");
+      setError(`ログインに失敗しました: ${error.message}`);
       setLoading(false);
       return;
     }

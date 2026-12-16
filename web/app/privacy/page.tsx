@@ -3,10 +3,6 @@ import Link from "next/link";
 export default function PrivacyPage() {
   return (
     <div className="max-w-3xl">
-      <div className="mb-6 border border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-800">
-        ※ このページの内容は ColorMe から文面を転記しました。必要に応じて修正してください。
-      </div>
-
       <h1 className="text-2xl font-bold mb-6">プライバシーポリシー</h1>
 
       <div className="space-y-6 text-sm leading-relaxed">
@@ -54,6 +50,7 @@ export default function PrivacyPage() {
             <li>FormSubmit（お問い合わせ・注文通知メールの送信）</li>
             <li>Cloudflare, Inc.（Webサイトの配信・ホスティング）</li>
             <li>Cloudflare R2（商品画像の配信）</li>
+            <li>Supabase（認証・データベース等の運用基盤）</li>
           </ul>
           <p className="mt-2">
             各サービスにおける個人情報の取扱いは、各事業者のプライバシーポリシーに従います。
@@ -104,9 +101,6 @@ export default function PrivacyPage() {
         </section>
       </div>
 
-      <p className="mt-6 text-xs text-gray-500">
-        ※ 上記の内容は ColorMe ショップの文面を転記したものです。必要に応じて修正してください。
-      </p>
     </div>
   );
 }

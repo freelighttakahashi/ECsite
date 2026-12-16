@@ -1,10 +1,6 @@
 export default function LegalPage() {
   return (
     <div className="max-w-3xl">
-      <div className="mb-6 border border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-800">
-        ※ このページの内容は ColorMe から文面を転記しました。必要に応じて修正してください。
-      </div>
-
       <h1 className="text-2xl font-bold mb-6">特定商取引法に基づく表記</h1>
 
       <table className="w-full border-collapse text-sm">
@@ -15,19 +11,19 @@ export default function LegalPage() {
           </tr>
           <tr className="border-b">
             <th className="bg-gray-50 px-4 py-3 text-left">運営統括責任者</th>
-            <td className="px-4 py-3">（転記予定）</td>
+            <td className="px-4 py-3">高橋淳一</td>
           </tr>
           <tr className="border-b">
             <th className="bg-gray-50 px-4 py-3 text-left">所在地</th>
-            <td className="px-4 py-3">（転記予定）</td>
+            <td className="px-4 py-3">西多摩郡日の出町平井3600</td>
           </tr>
           <tr className="border-b">
             <th className="bg-gray-50 px-4 py-3 text-left">電話番号</th>
-            <td className="px-4 py-3">（転記予定）</td>
+            <td className="px-4 py-3">090-6544-5611</td>
           </tr>
           <tr className="border-b">
             <th className="bg-gray-50 px-4 py-3 text-left">メールアドレス</th>
-            <td className="px-4 py-3">（転記予定）</td>
+            <td className="px-4 py-3">非公開</td>
           </tr>
           <tr className="border-b">
             <th className="bg-gray-50 px-4 py-3 text-left">販売価格</th>
@@ -35,7 +31,7 @@ export default function LegalPage() {
           </tr>
           <tr className="border-b">
             <th className="bg-gray-50 px-4 py-3 text-left">商品代金以外の必要料金</th>
-            <td className="px-4 py-3">送料（個別にご案内いたします）</td>
+            <td className="px-4 py-3">送料（ご注文後、折り返しのメールで確定いたします）</td>
           </tr>
           <tr className="border-b">
             <th className="bg-gray-50 px-4 py-3 text-left">支払方法</th>
@@ -59,10 +55,6 @@ export default function LegalPage() {
           </tr>
         </tbody>
       </table>
-
-      <p className="mt-6 text-xs text-gray-500">
-        ※ 上記の内容は ColorMe ショップの表記を転記したものです。必要に応じて修正してください。
-      </p>
     </div>
   );
 }

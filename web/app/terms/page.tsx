@@ -1,10 +1,6 @@
 export default function TermsPage() {
   return (
     <div className="max-w-3xl">
-      <div className="mb-6 border border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-800">
-        ※ このページの内容は ColorMe から文面を転記しました。必要に応じて修正してください。
-      </div>
-
       <h1 className="text-2xl font-bold mb-6">利用規約</h1>
 
       <div className="space-y-6 text-sm leading-relaxed">
@@ -76,9 +72,6 @@ export default function TermsPage() {
         </section>
       </div>
 
-      <p className="mt-6 text-xs text-gray-500">
-        ※ 上記の内容は ColorMe ショップの文面を転記したものです。必要に応じて修正してください。
-      </p>
     </div>
   );
 }
